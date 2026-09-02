@@ -5,6 +5,7 @@
 
   import ContainerDashboard from './ContainerDashboard.svelte';
   import PocketQubeDashboard from './PocketQubeDashboard.svelte';
+  import MissionManual from './MissionManual.svelte';
 
   import {
     initTelemetry,
@@ -33,3 +34,5 @@
 {:else}
   <ContainerDashboard />
 {/if}
+
+<MissionManual />
