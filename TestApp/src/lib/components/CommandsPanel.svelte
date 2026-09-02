@@ -15,6 +15,9 @@
     command: string;
   };
 
+  export let horizontal = false;
+  export let showXbee = true;
+
   const commandButtons: CommandButton[] = [
     { label: 'START TELEMETRY', command: 'CMD,1234,CX,ON' },
     { label: 'END TELEMETRY', command: 'CMD,1234,CX,OFF' },
@@ -93,7 +96,7 @@
   }
 </script>
 
-<section class="panel commands-panel">
+<section class="panel commands-panel" class:commands-panel-horizontal={horizontal}>
   <div class="panel-title">Commands</div>
 
   <div class="commands-grid">
@@ -132,18 +135,20 @@
       </select>
     </div>
 
-    <div class="link-config">
-      <label
-        for="xbee-port"
-        class:active={$linkStatus.container_source === 'XBEE' || $linkStatus.pocketqube_source === 'XBEE'}
-        title={$linkStatus.xbee_connected ? 'XBEE conectado' : 'XBEE desconectado'}
-      >XBEE</label>
-      <select id="xbee-port" class="command-select" bind:value={xbeePort} on:click={refreshPorts} on:change={saveSerialConfig} disabled={$commandConsole.loading}>
-        {#if availablePorts.length === 0}<option value={xbeePort}>No ports</option>{:else}{#each availablePorts as port}<option value={port}>{port}</option>{/each}{/if}
-      </select>
-      <select class="command-select" aria-label="Baudrate XBEE" bind:value={xbeeBaud} on:change={saveSerialConfig} disabled={$commandConsole.loading}>
-        {#each baudOptions as baud}<option value={baud}>{baud}</option>{/each}
-      </select>
-    </div>
+    {#if showXbee}
+      <div class="link-config">
+        <label
+          for="xbee-port"
+          class:active={$linkStatus.container_source === 'XBEE' || $linkStatus.pocketqube_source === 'XBEE'}
+          title={$linkStatus.xbee_connected ? 'XBEE conectado' : 'XBEE desconectado'}
+        >XBEE</label>
+        <select id="xbee-port" class="command-select" bind:value={xbeePort} on:click={refreshPorts} on:change={saveSerialConfig} disabled={$commandConsole.loading}>
+          {#if availablePorts.length === 0}<option value={xbeePort}>No ports</option>{:else}{#each availablePorts as port}<option value={port}>{port}</option>{/each}{/if}
+        </select>
+        <select class="command-select" aria-label="Baudrate XBEE" bind:value={xbeeBaud} on:change={saveSerialConfig} disabled={$commandConsole.loading}>
+          {#each baudOptions as baud}<option value={baud}>{baud}</option>{/each}
+        </select>
+      </div>
+    {/if}
   </div>
 </section>

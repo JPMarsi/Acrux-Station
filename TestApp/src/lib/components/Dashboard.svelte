@@ -18,8 +18,10 @@
     try {
       payloadView = getCurrentWindow().label === 'pocketqube' ? 'pocketqube' : 'container';
     } catch {
-      // En un navegador normal se muestra Container para poder revisar el frontend.
-      payloadView = 'container';
+      // Permite revisar ambas ventanas desde el navegador durante el desarrollo.
+      payloadView = new URLSearchParams(window.location.search).get('view') === 'pocketqube'
+        ? 'pocketqube'
+        : 'container';
     }
     await initTelemetry();
   });

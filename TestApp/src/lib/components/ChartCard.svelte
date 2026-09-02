@@ -29,6 +29,7 @@
   export let values: number[] = [];
   export let color: string = '#2f855a';
   export let unit: string = '';
+  export let formal: boolean = false;
 
   let canvas: HTMLCanvasElement;
   let chart: Chart<'line'> | null = null;
@@ -44,11 +45,11 @@
             data: values,
             borderColor: color,
             backgroundColor: `${color}22`,
-            borderWidth: 3.5,
+            borderWidth: formal ? 2.5 : 3.5,
             pointRadius: 0,
             pointHoverRadius: 5,
-            tension: 0.2,
-            fill: true
+            tension: formal ? 0.08 : 0.2,
+            fill: !formal
           }
         ]
       },
@@ -137,7 +138,7 @@
   });
 </script>
 
-<article class="chart-card">
+<article class="chart-card" class:chart-card-formal={formal}>
   <div class="chart-header">
     <div class="chart-title">{title}</div>
     <div class="chart-value">{lastValue}{unit}</div>

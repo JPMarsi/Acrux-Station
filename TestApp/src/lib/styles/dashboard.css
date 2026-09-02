@@ -146,6 +146,22 @@ body {
   flex: 1;
 }
 
+.team-logo-button {
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.team-logo-button:hover,
+.team-logo-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--signal);
+  transform: scale(1.03);
+}
+
 .team-info h1 {
   font-size: clamp(1.35rem, 2.2vw, 1.95rem);
   font-weight: 900;
@@ -404,7 +420,70 @@ body {
 }
 
 .pocketqube-charts .chart-grid {
-  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.pocketqube-dashboard {
+  grid-template-columns: minmax(245px, 0.72fr) minmax(0, 3.28fr);
+  grid-template-rows: minmax(94px, 13vh) minmax(0, 1fr);
+  grid-template-areas:
+    "pocket-top pocket-top"
+    "telemetry charts";
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.pocketqube-topbar {
+  grid-area: pocket-top;
+  display: grid;
+  grid-template-columns: minmax(245px, 0.72fr) minmax(0, 3.28fr);
+  gap: 0.8vh;
+  min-height: 0;
+}
+
+.pocketqube-topbar > .team-panel,
+.pocketqube-topbar > .commands-panel {
+  grid-area: auto;
+  min-width: 0;
+}
+
+.commands-panel-horizontal {
+  display: grid;
+  grid-template-columns: clamp(76px, 7vw, 108px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.55vw;
+  padding: clamp(5px, 0.65vh, 8px);
+}
+
+.commands-panel-horizontal .panel-title {
+  min-height: 0;
+  margin: 0;
+  border-right: var(--border-thin);
+  border-bottom: 0;
+  font-size: clamp(0.66rem, 0.82vw, 0.86rem);
+}
+
+.commands-panel-horizontal .commands-grid {
+  grid-template-columns: repeat(9, minmax(58px, 1fr)) minmax(220px, 2.6fr);
+  grid-template-rows: 1fr;
+  height: 100%;
+  gap: 0.35vw;
+}
+
+.commands-panel-horizontal .commands-grid button,
+.commands-panel-horizontal .command-select,
+.commands-panel-horizontal .link-config label {
+  padding: 0.3vh 0.25vw;
+  font-size: clamp(0.52rem, 0.62vw, 0.68rem);
+}
+
+.commands-panel-horizontal .link-config {
+  grid-column: auto;
+  grid-template-columns: minmax(48px, 0.65fr) minmax(72px, 1fr) minmax(68px, 0.85fr);
+  gap: 0.2vw;
 }
 
 .chart-card {
@@ -469,6 +548,23 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55vh 0.55vw;
   height: calc(100% - clamp(24px, 3.7vh, 36px));
+}
+
+.chart-card-formal {
+  border-color: #667680;
+  border-radius: 4px;
+  padding: clamp(5px, 0.6vh, 8px);
+  box-shadow: 0 1px 3px rgba(16, 24, 32, 0.1);
+}
+
+.chart-card-formal .chart-header {
+  border-bottom-color: #aab4ba;
+}
+
+.chart-card-formal .chart-canvas-wrap {
+  background: #ffffff;
+  border: 1px solid #9aa7ae;
+  border-radius: 3px;
 }
 
 .link-config {
@@ -785,6 +881,19 @@ body {
   .manual-section.troubleshooting {
     grid-column: auto;
   }
+
+  .commands-panel-horizontal {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+
+  .commands-panel-horizontal .commands-grid {
+    grid-template-columns: repeat(5, minmax(60px, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .commands-panel-horizontal .link-config {
+    grid-column: auto;
+  }
 }
 
 @media (max-width: 560px) {
@@ -794,6 +903,24 @@ body {
 
   .dashboard {
     min-height: auto;
+  }
+
+  .pocketqube-dashboard {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "pocket-top"
+      "telemetry"
+      "charts";
+  }
+
+  .pocketqube-topbar {
+    grid-template-columns: 1fr;
+  }
+
+  .pocketqube-charts .chart-grid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+    grid-template-rows: repeat(6, minmax(170px, 1fr));
   }
 
   .team-brand {
