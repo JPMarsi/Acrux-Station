@@ -17,8 +17,9 @@
 
   export let horizontal = false;
   export let showXbee = true;
+  export let payload: 'container' | 'pocketqube' = 'container';
 
-  const commandButtons: CommandButton[] = [
+  const containerCommandButtons: CommandButton[] = [
     { label: 'START TELEMETRY', command: 'CMD,1234,CX,ON' },
     { label: 'END TELEMETRY', command: 'CMD,1234,CX,OFF' },
     { label: 'CAL ALTITUDE', command: 'CMD,1234,CAL' },
@@ -29,6 +30,23 @@
     { label: 'ACTIVATE SIM', command: '' },
     { label: 'DEACTIVATE SIM', command: '' }
   ];
+
+  // Protocolo MEC propio del equipo. El firmware de vuelo debe usar estos mismos parámetros.
+  const pocketQubeCommandButtons: CommandButton[] = [
+    { label: 'TELEMETRY ON', command: 'CMD,1234,CX,ON' },
+    { label: 'TELEMETRY OFF', command: 'CMD,1234,CX,OFF' },
+    { label: 'MEC SOLAR 1', command: 'CMD,1234,MEC,SOLAR_1,DEPLOY' },
+    { label: 'MEC SOLAR 2', command: 'CMD,1234,MEC,SOLAR_2,DEPLOY' },
+    { label: 'MEC BOOM', command: 'CMD,1234,MEC,BOOM,DEPLOY' },
+    { label: 'MEC CAMERA ON', command: 'CMD,1234,MEC,CAMERA,ON' },
+    { label: 'MEC CAMERA OFF', command: 'CMD,1234,MEC,CAMERA,OFF' },
+    { label: 'MEC CAMERA +90', command: 'CMD,1234,MEC,CAMERA_ROTATE,90' },
+    { label: 'MEC CAMERA -90', command: 'CMD,1234,MEC,CAMERA_ROTATE,-90' }
+  ];
+
+  $: commandButtons = payload === 'pocketqube'
+    ? pocketQubeCommandButtons
+    : containerCommandButtons;
 
   const baudOptions = [9600, 19200, 38400, 57600, 115200];
 

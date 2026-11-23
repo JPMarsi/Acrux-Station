@@ -425,10 +425,10 @@ body {
 }
 
 .pocketqube-dashboard {
-  grid-template-columns: minmax(245px, 0.72fr) minmax(0, 3.28fr);
-  grid-template-rows: minmax(94px, 13vh) minmax(0, 1fr);
+  grid-template-columns: minmax(270px, 0.78fr) minmax(0, 3.22fr);
+  grid-template-rows: minmax(62px, 8.5vh) minmax(0, 1fr);
   grid-template-areas:
-    "pocket-top pocket-top"
+    "telemetry pocket-top"
     "telemetry charts";
   border: 0;
   border-radius: 0;
@@ -436,23 +436,13 @@ body {
   box-shadow: none;
 }
 
-.pocketqube-topbar {
+.pocketqube-dashboard > .commands-panel {
   grid-area: pocket-top;
-  display: grid;
-  grid-template-columns: minmax(245px, 0.72fr) minmax(0, 3.28fr);
-  gap: 0.8vh;
-  min-height: 0;
-}
-
-.pocketqube-topbar > .team-panel,
-.pocketqube-topbar > .commands-panel {
-  grid-area: auto;
-  min-width: 0;
 }
 
 .commands-panel-horizontal {
   display: grid;
-  grid-template-columns: clamp(76px, 7vw, 108px) minmax(0, 1fr);
+  grid-template-columns: clamp(70px, 6vw, 92px) minmax(0, 1fr);
   align-items: stretch;
   gap: 0.55vw;
   padding: clamp(5px, 0.65vh, 8px);
@@ -464,10 +454,12 @@ body {
   border-right: var(--border-thin);
   border-bottom: 0;
   font-size: clamp(0.66rem, 0.82vw, 0.86rem);
+  line-height: 1;
+  text-align: center;
 }
 
 .commands-panel-horizontal .commands-grid {
-  grid-template-columns: repeat(9, minmax(58px, 1fr)) minmax(220px, 2.6fr);
+  grid-template-columns: repeat(10, minmax(52px, 1fr)) minmax(205px, 2.4fr);
   grid-template-rows: 1fr;
   height: 100%;
   gap: 0.35vw;
@@ -478,6 +470,25 @@ body {
 .commands-panel-horizontal .link-config label {
   padding: 0.3vh 0.25vw;
   font-size: clamp(0.52rem, 0.62vw, 0.68rem);
+}
+
+.commands-panel-horizontal .commands-grid button,
+.commands-panel-horizontal .link-config label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.pocketqube-dashboard .telemetry-list {
+  gap: clamp(3px, 0.42vh, 5px);
+  font-size: clamp(0.7rem, 0.9vw, 0.98rem);
+  line-height: 1.08;
+}
+
+.pocketqube-dashboard .telemetry-list li {
+  padding: 2px 6px;
 }
 
 .commands-panel-horizontal .link-config {
@@ -912,10 +923,6 @@ body {
       "pocket-top"
       "telemetry"
       "charts";
-  }
-
-  .pocketqube-topbar {
-    grid-template-columns: 1fr;
   }
 
   .pocketqube-charts .chart-grid {
