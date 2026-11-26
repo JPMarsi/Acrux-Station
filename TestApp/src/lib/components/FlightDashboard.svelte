@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
-  import { pocketQubeTelemetry } from '../stores/telemetry';
+  import { containerTelemetry, pocketQubeTelemetry } from '../stores/telemetry';
+  import StationToolbar from './StationToolbar.svelte';
+  import FlightSummary from './FlightSummary.svelte';
   import {
     aeroclub, cubeTransform, identity, integrateRotation, mapPosition, staleAfterMs
   } from '../services/flightTracking';
@@ -23,6 +25,8 @@
   let sampleAt: number | null = null;
   let packet: number | null = null;
   let position: ReturnType<typeof mapPosition> = null;
+  let trail: string[][] = [];
+  let relativeAngles = [0, 0, 0];
   let hasFix = false;
   let stale = false;
   let transform = cubeTransform(identity);
@@ -42,6 +46,7 @@
       sampleAt = null;
       packet = null;
       position = null;
+      trail = [];
       hasFix = false;
       stale = false;
       if (empty) return;
@@ -49,9 +54,21 @@
     if (sample.packet_count === packet) return;
 
     rotation = orientationAt(now);
+    const [x, y, z, w] = rotation;
+    relativeAngles = [
+      Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)),
+      Math.asin(Math.max(-1, Math.min(1, 2 * (w * y - z * x)))),
+      Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+    ].map((angle) => angle * 180 / Math.PI);
     rates = nextRates;
     sampleAt = now;
     packet = sample.packet_count;
+    if (point?.inside) {
+      const coordinate = `${point.x},${point.y}`;
+      trail = hasFix && position?.inside && !stale && trail.length
+        ? [...trail.slice(0, -1), [...trail[trail.length - 1], coordinate].slice(-120)]
+        : [...trail, [coordinate]].slice(-12);
+    }
     hasFix = Boolean(point);
     if (point) position = point;
   }
@@ -99,8 +116,11 @@
     : !hasFix || stale ? 'Última posición conocida' : 'Posición GNSS recibida';
 </script>
 
-<main class="flight">
+<main class="flight container-redesign">
+  <StationToolbar title="Seguimiento de vuelo" missionTime={$containerTelemetry.mission_time} />
   <section class="panel attitude" aria-label="Orientación del PocketQube" title={gyroStatus}>
+    <h2 class="panel-title">Actitud del PocketQube</h2>
+    <div class="attitude-layout">
     <div class="stage" aria-hidden="true">
       <div class="camera">
         <div class="cube" style:transform>
@@ -113,12 +133,28 @@
         </div>
       </div>
     </div>
+    <div class="attitude-values">
+      <strong>Actitud relativa</strong>
+      {#each ['Roll', 'Pitch', 'Yaw'] as label, index}
+        <p><span>{label}</span><b>{packet === null ? '—' : `${relativeAngles[index].toFixed(1)}°`}</b></p>
+      {/each}
+      <strong>Velocidad angular</strong>
+      {#each ['X', 'Y', 'Z'] as label, index}
+        <p><span>{label}</span><b>{packet === null ? '—' : `${rates[index].toFixed(1)} °/s`}</b></p>
+      {/each}
+      <small>{gyroStatus}</small>
+    </div>
+    </div>
   </section>
 
   <section class="panel tracking" aria-label="Mapa de seguimiento">
+    <h2 class="panel-title">Trayectoria · mapa offline</h2>
     <div class="map" title={gpsStatus + (position && !position.inside ? ' · fuera de cobertura' : '')}>
       <svg viewBox="0 0 1000 1000" role="img" aria-label="Mapa del Aeroclub Villa Mercedes con posición del PocketQube">
         <image href="{base}/maps/aeroclub-villa-mercedes.svg" width="1000" height="1000" />
+        {#each trail as segment}
+          <polyline points={segment.join(' ')} fill="none" stroke="#1d52aa" stroke-width="5" />
+        {/each}
         <circle cx="500" cy="500" r="498" fill="none" stroke="#394552" stroke-width="3" stroke-dasharray="10 8" />
         <circle cx="500" cy="500" r="7" fill="#fff" stroke="#18232c" stroke-width="4" />
         <text x="485" y="490" text-anchor="end">Punto de prueba</text>
@@ -137,20 +173,29 @@
       </svg>
     </div>
   </section>
+  <FlightSummary />
 </main>
 
 <style>
   .flight {
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 12px;
+    grid-template-rows: auto minmax(0, 1.55fr) minmax(155px, 1fr);
+    gap: 8px;
     height: calc(100dvh - 1.6vh);
+    padding: 8px;
+    background: #e8eef5;
   }
+  .flight :global(.container-toolbar) { grid-area: auto; grid-column: 1 / -1; }
   .flight section {
     display: grid;
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     padding: 0;
   }
+  .attitude-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(125px, 1fr); min-height: 0; }
+  .attitude-values { display: grid; align-content: center; gap: 4px; padding: 8px; font-size: .84rem; }
+  .attitude-values p { display: flex; justify-content: space-between; gap: 4px; }
+  .attitude-values strong:not(:first-child) { margin-top: 6px; }
   .stage, .map {
     display: grid;
     place-items: center;
@@ -162,7 +207,7 @@
   }
   .stage { perspective: 800px; }
   .camera, .cube {
-    --edge: clamp(80px, 13vw, 150px);
+    --edge: clamp(55px, 9vh, 100px);
     --half: calc(var(--edge) / 2);
     width: var(--edge);
     height: calc(2 * var(--edge));

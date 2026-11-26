@@ -1,13 +1,15 @@
 <script>
-  import HeaderTeam from './HeaderTeam.svelte';
+  import StationToolbar from './StationToolbar.svelte';
   import ContainerTelemetryPanel from './ContainerTelemetryPanel.svelte';
   import ContainerChartsGrid from './ContainerChartsGrid.svelte';
   import RightSidebar from './RightSidebar.svelte';
+  import { containerTelemetry } from '../stores/telemetry';
+  import '../styles/container-redesign.css';
 </script>
 
 <!-- Todo lo contenido aqui pertenece a la vista del Container. -->
-<main class="dashboard payload-dashboard" aria-label="Dashboard del Container">
-  <HeaderTeam />
+<main class="dashboard payload-dashboard container-redesign" aria-label="Dashboard del Container">
+  <StationToolbar title="Container" missionTime={$containerTelemetry.mission_time} manual />
   <ContainerTelemetryPanel />
   <ContainerChartsGrid />
   <RightSidebar />

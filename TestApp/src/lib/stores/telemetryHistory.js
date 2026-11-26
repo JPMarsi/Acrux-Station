@@ -2,14 +2,23 @@ import { writable } from 'svelte/store';
 
 const MAX_POINTS = 20;
 
+/** @param {(number | null)[]} times @param {unknown} value */
+function pushMissionTime(times, value) {
+  const parts = String(value ?? '').trim().split(':');
+  const seconds = parts.length === 3
+    ? Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2])
+    : parts[0] && parts.length === 1 ? Number(parts[0]) : NaN;
+  return [...times, Number.isFinite(seconds) ? Math.round(Number(seconds)) : null].slice(-MAX_POINTS);
+}
+
 /** @param {number[]} array @param {unknown} value */
 function pushLimited(array, value) {
   return [...array, Number(value ?? 0)].slice(-MAX_POINTS);
 }
 
 function createContainerHistory() {
-  /** @type {{labels:number[], altitude:number[], temperature:number[], batt_i:number[]}} */
-  const initial = { labels: [], altitude: [], temperature: [], batt_i: [] };
+  /** @type {{labels:number[], missionTimes:(number | null)[], altitude:number[], temperature:number[], batt_i:number[]}} */
+  const initial = { labels: [], missionTimes: [], altitude: [], temperature: [], batt_i: [] };
   const { subscribe, update, set } = writable(initial);
   return {
     subscribe,
@@ -17,6 +26,7 @@ function createContainerHistory() {
     /** @param {any} sample */
     append: (sample) => update((history) => ({
       labels: pushLimited(history.labels, sample.packet_count),
+      missionTimes: pushMissionTime(history.missionTimes, sample.mission_time),
       altitude: pushLimited(history.altitude, sample.altitude),
       temperature: pushLimited(history.temperature, sample.temperature),
       batt_i: pushLimited(history.batt_i, sample.batt_i)
@@ -25,9 +35,9 @@ function createContainerHistory() {
 }
 
 function createPocketQubeHistory() {
-  /** @type {{labels:number[], altitude:number[], temperature:number[], voltage:number[], current:number[], rot_rate_x:number[], rot_rate_y:number[], rot_rate_z:number[], gnss_latitude:number[], gnss_longitude:number[], solar_1:number[], solar_2:number[]}} */
+  /** @type {{labels:number[], missionTimes:(number | null)[], altitude:number[], temperature:number[], voltage:number[], current:number[], rot_rate_x:number[], rot_rate_y:number[], rot_rate_z:number[], gnss_latitude:number[], gnss_longitude:number[], solar_1:number[], solar_2:number[]}} */
   const initial = {
-    labels: [], altitude: [], temperature: [], voltage: [], current: [],
+    labels: [], missionTimes: [], altitude: [], temperature: [], voltage: [], current: [],
     rot_rate_x: [], rot_rate_y: [], rot_rate_z: [], gnss_latitude: [], gnss_longitude: [],
     solar_1: [], solar_2: []
   };
@@ -38,6 +48,7 @@ function createPocketQubeHistory() {
     /** @param {any} sample */
     append: (sample) => update((history) => ({
       labels: pushLimited(history.labels, sample.packet_count),
+      missionTimes: pushMissionTime(history.missionTimes, sample.mission_time),
       altitude: pushLimited(history.altitude, sample.altitude),
       temperature: pushLimited(history.temperature, sample.temperature),
       voltage: pushLimited(history.voltage, sample.voltage),

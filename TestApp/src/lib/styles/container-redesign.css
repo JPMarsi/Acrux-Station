@@ -1,0 +1,132 @@
+.container-redesign {
+  --navy: #142d50;
+  --surface: #f5f8fb;
+  --line: #8b9db3;
+  --border: 1px solid var(--line);
+  --border-thin: 1px solid var(--line);
+}
+
+.dashboard.container-redesign {
+  display: grid;
+  grid-template-columns: minmax(205px, 18fr) minmax(0, 64fr) minmax(218px, 18fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "toolbar toolbar toolbar" "telemetry charts right";
+  gap: 8px;
+  padding: 8px;
+  background: #e8eef5;
+}
+
+.container-toolbar {
+  grid-area: toolbar;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 5px 12px;
+  border: var(--border);
+  border-radius: 8px;
+  background: white;
+}
+
+.container-toolbar .team-panel { padding: 0; border: 0; }
+.container-toolbar .team-logo { width: 48px; height: 48px; }
+.container-toolbar > div { display: grid; gap: 2px; }
+.container-toolbar > div span { font-size: .78rem; }
+.container-toolbar .online { color: #086634; }
+.container-toolbar .recording { color: #b70d19; }
+.container-redesign .telemetry-panel { align-self: start; max-height: 100%; overflow: auto; background: var(--surface); }
+.container-redesign .telemetry-list { gap: 0; }
+.container-redesign .telemetry-list li { padding: 5px 6px; border-radius: 0; }
+.container-redesign .panel-title,
+.container-redesign .chart-header {
+  background: var(--navy);
+  border: 0;
+  color: white;
+}
+.container-redesign .chart-title,
+.container-redesign .chart-value { color: white; }
+.container-redesign .charts-panel { padding: 0; border: 0; background: transparent; }
+.container-redesign .chart-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.container-redesign .chart-grid > .chart-card:first-child { grid-column: 1 / -1; }
+.container-redesign .chart-card { border: var(--border); background: white; }
+.container-redesign .right-stack {
+  grid-template-rows: auto minmax(150px, 1fr);
+  grid-template-areas: "controls" "terminal";
+  overflow: auto;
+}
+.container-redesign .right-stack > .commands-panel { grid-area: controls; }
+.container-redesign .right-stack > .custom-command-panel { grid-area: terminal; }
+.container-redesign .commands-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none;
+  grid-auto-rows: minmax(32px, auto);
+  gap: 5px;
+}
+.container-redesign .commands-grid button { font-size: .78rem; }
+.container-redesign .commands-grid .csv-toggle,
+.container-redesign .commands-grid .link-config { grid-column: 1 / -1; }
+
+.container-redesign .pocket-controls {
+  grid-area: right;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.container-redesign .pocket-charts {
+  display: grid;
+  grid-template-rows: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 8px;
+}
+
+.pocket-primary, .pocket-detail, .pocket-navigation {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+.pocket-primary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pocket-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pocket-navigation {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.pocket-charts .chart-header { flex-wrap: wrap; }
+.pocket-charts .chart-title, .pocket-charts .chart-value { font-size: .78rem; }
+.container-redesign .chart-header { padding-inline: 7px; border-radius: 4px; }
+.container-redesign .chart-canvas-wrap { height: 0; position: relative; padding: 0; background: white; border: 1px solid #d7e0ea; }
+.container-redesign .commands-grid { height: auto; }
+.container-redesign .right-stack > .panel { border-right: var(--border); }
+
+.flight-summary {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  gap: 8px;
+  min-height: 0;
+}
+.flight-events { display: flex; flex-direction: column; min-height: 0; }
+.flight-events ol {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  list-style: none;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: .75rem;
+}
+.flight-events ol span { display: block; }
+.flight-events ol .observed { color: #086634; }
+.flight-events ol .active { font-weight: 800; text-decoration: underline; }
+.flight-events h3 { font-size: .86rem; margin-block: 4px; }
+.flight-event-list { overflow: auto; font-size: .8rem; }
+.flight-event-list table { width: 100%; border-collapse: collapse; text-align: left; }
+.flight-event-list th, .flight-event-list td { border-bottom: 1px solid #d7e0ea; padding: 3px 5px; }

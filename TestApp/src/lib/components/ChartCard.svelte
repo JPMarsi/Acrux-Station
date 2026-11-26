@@ -10,7 +10,8 @@
     Tooltip,
     Filler,
     Legend,
-    type ChartConfiguration
+    type ChartConfiguration,
+    type ChartDataset
   } from 'chart.js';
 
   Chart.register(
@@ -30,28 +31,36 @@
   export let color: string = '#2f855a';
   export let unit: string = '';
   export let formal: boolean = false;
+  export let series: { label: string; values: (number | null)[]; color: string }[] = [];
 
   let canvas: HTMLCanvasElement;
   let chart: Chart<'line'> | null = null;
+
+  $: datasets = buildDatasets(series, title, values, color, formal);
+
+  function buildDatasets(
+    lines: typeof series, title: string, values: number[], color: string, formal: boolean
+  ): ChartDataset<'line'>[] {
+    return (lines.length ? lines : [{ label: title, values, color }]).map((line) => ({
+      label: line.label,
+      data: line.values,
+      borderColor: line.color,
+      backgroundColor: `${line.color}22`,
+      borderWidth: formal ? 2.5 : 3.5,
+      pointRadius: 0,
+      pointHoverRadius: 5,
+      tension: formal ? 0.08 : 0.2,
+      spanGaps: false,
+      fill: lines.length === 0 && !formal
+    }));
+  }
 
   function buildConfig(): ChartConfiguration<'line'> {
     return {
       type: 'line',
       data: {
         labels,
-        datasets: [
-          {
-            label: title,
-            data: values,
-            borderColor: color,
-            backgroundColor: `${color}22`,
-            borderWidth: formal ? 2.5 : 3.5,
-            pointRadius: 0,
-            pointHoverRadius: 5,
-            tension: formal ? 0.08 : 0.2,
-            fill: !formal
-          }
-        ]
+        datasets
       },
       options: {
         responsive: true,
@@ -63,7 +72,7 @@
         },
         plugins: {
           legend: {
-            display: false
+            display: series.length > 1
           },
           tooltip: {
             backgroundColor: '#ffffff',
@@ -71,9 +80,9 @@
             bodyColor: '#101820',
             borderColor: '#101820',
             borderWidth: 2,
-            displayColors: false,
+            displayColors: series.length > 1,
             callbacks: {
-              label: (context) => `${context.parsed.y}${unit}`
+              label: (context) => `${context.dataset.label}: ${context.parsed.y}${unit}`
             }
           }
         },
@@ -123,7 +132,7 @@
 
   $: if (chart) {
     chart.data.labels = labels;
-    chart.data.datasets[0].data = values;
+    chart.data.datasets = datasets;
     chart.update('none');
   }
 
@@ -141,7 +150,7 @@
 <article class="chart-card" class:chart-card-formal={formal}>
   <div class="chart-header">
     <div class="chart-title">{title}</div>
-    <div class="chart-value">{lastValue}{unit}</div>
+    {#if series.length === 0}<div class="chart-value">{lastValue}{unit}</div>{/if}
   </div>
 
   <div class="chart-canvas-wrap">
