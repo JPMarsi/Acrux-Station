@@ -31,8 +31,14 @@ impl PayloadLinkState {
     fn accepts(&mut self, link: LinkKind, now: Instant) -> bool {
         match link {
             LinkKind::EspNow => {
+                let primary_stale = self
+                    .last_espnow
+                    .is_some_and(|last| now.duration_since(last) > PRIMARY_TIMEOUT);
                 self.last_espnow = Some(now);
                 if self.active == Some(LinkKind::XBee) {
+                    if primary_stale {
+                        self.espnow_recovery_streak = 0;
+                    }
                     self.espnow_recovery_streak = self.espnow_recovery_streak.saturating_add(1);
                     if self.espnow_recovery_streak >= PRIMARY_RECOVERY_PACKETS {
                         self.active = Some(LinkKind::EspNow);
@@ -51,7 +57,6 @@ impl PayloadLinkState {
                     .unwrap_or(true);
                 if self.active != Some(LinkKind::EspNow) || primary_stale {
                     self.active = Some(LinkKind::XBee);
-                    self.espnow_recovery_streak = 0;
                     true
                 } else {
                     false
@@ -285,14 +290,13 @@ mod tests {
         let start = Instant::now();
         assert!(state.accepts(LinkKind::XBee, start));
         for offset in 1..4 {
-            assert!(!state.accepts(
-                LinkKind::EspNow,
-                start + std::time::Duration::from_millis(offset)
-            ));
+            let now = start + std::time::Duration::from_secs(offset);
+            assert!(!state.accepts(LinkKind::EspNow, now));
+            assert!(state.accepts(LinkKind::XBee, now));
         }
         assert!(state.accepts(
             LinkKind::EspNow,
-            start + std::time::Duration::from_millis(4)
+            start + std::time::Duration::from_secs(4)
         ));
     }
 }

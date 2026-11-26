@@ -5,6 +5,7 @@
 
   import ContainerDashboard from './ContainerDashboard.svelte';
   import PocketQubeDashboard from './PocketQubeDashboard.svelte';
+  import FlightDashboard from './FlightDashboard.svelte';
   import MissionManual from './MissionManual.svelte';
 
   import {
@@ -12,16 +13,17 @@
     destroyTelemetryListener
   } from '../services/telemetry';
 
-  let payloadView = 'container';
+  let payloadView = '';
+  let demo = false;
 
   onMount(async () => {
     try {
-      payloadView = getCurrentWindow().label === 'pocketqube' ? 'pocketqube' : 'container';
+      payloadView = getCurrentWindow().label;
     } catch {
-      // Permite revisar ambas ventanas desde el navegador durante el desarrollo.
-      payloadView = new URLSearchParams(window.location.search).get('view') === 'pocketqube'
-        ? 'pocketqube'
-        : 'container';
+      const params = new URLSearchParams(window.location.search);
+      payloadView = params.get('view') ?? 'container';
+      demo = params.get('demo') === '1';
+      return;
     }
     await initTelemetry();
   });
@@ -33,8 +35,12 @@
 
 {#if payloadView === 'pocketqube'}
   <PocketQubeDashboard />
-{:else}
+{:else if payloadView === 'flight'}
+  <FlightDashboard {demo} />
+{:else if payloadView}
   <ContainerDashboard />
 {/if}
 
-<MissionManual />
+{#if payloadView && payloadView !== 'flight'}
+  <MissionManual />
+{/if}
