@@ -80,6 +80,10 @@
   min-height: 0;
   overflow: auto;
 }
+.pocket-controls .telemetry-list {
+  height: auto;
+  grid-auto-rows: minmax(24px, auto);
+}
 
 .container-redesign .pocket-charts {
   display: grid;
