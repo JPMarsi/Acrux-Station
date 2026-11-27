@@ -6,6 +6,7 @@ pub mod serial_runtime;
 pub mod serial_service;
 pub mod state;
 pub mod ui_runtime;
+pub mod usb_export;
 
 use std::sync::Mutex;
 use tauri::Manager;

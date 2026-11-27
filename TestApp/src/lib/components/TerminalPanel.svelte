@@ -1,8 +1,8 @@
 <script>
   const terminalLines = [
     '[INFO] Sistema inicializado',
-    '[INFO] Esperando telemetría...',
-    '[WARN] Sin eventos críticos'
+    '[INFO] Waiting for telemetry...',
+    '[WARN] No critical events'
   ];
 </script>
 

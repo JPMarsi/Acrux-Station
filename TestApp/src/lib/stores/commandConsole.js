@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 
-const MAX_HISTORY = 5;
+const MAX_HISTORY = 500;
 
 /**
  * @typedef {'idle' | 'success' | 'error'} CommandLineType
@@ -25,7 +25,7 @@ function createCommandConsole() {
   const store = writable({
     lines: [
       {
-        message: '[READY] Esperando comando...',
+        message: '[READY] Type HELP to list commands.',
         type: 'idle'
       }
     ],
@@ -65,7 +65,7 @@ function createCommandConsole() {
       set({
         lines: [
           {
-            message: '[READY] Esperando comando...',
+            message: '[READY] Type HELP to list commands.',
             type: 'idle'
           }
         ],

@@ -1,5 +1,5 @@
 <section class="panel alert-panel">
-  <div class="panel-title">Línea de alertas</div>
+  <div class="panel-title">Alerts</div>
 
   <div class="alert-strip">
     

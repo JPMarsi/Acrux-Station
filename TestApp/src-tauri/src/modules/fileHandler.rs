@@ -35,10 +35,10 @@ pub fn set_csv_output_directory(p: &str) -> Result<String, String> {
     let path = PathBuf::from(p);
     if !path.exists() {
         fs::create_dir_all(&path)
-            .map_err(|e| format!("No se pudo crear {}: {}", path.display(), e))?;
+            .map_err(|e| format!("Could not create {}: {}", path.display(), e))?;
     }
     if !path.is_dir() {
-        return Err(format!("{} no es una carpeta", path.display()));
+        return Err(format!("{} is not a directory", path.display()));
     }
 
     let normalized = path.to_string_lossy().to_string();
@@ -166,7 +166,7 @@ fn create_official_flight_file(id: u32, team: u32, suffix: char) -> Result<Strin
     let base = BASE_PATH.lock().map_err(|e| e.to_string())?;
     let full = PathBuf::from(base.as_str()).join(name);
 
-    fs::write(&full, "").map_err(|e| format!("No se pudo crear {}: {}", full.display(), e))?;
+    fs::write(&full, "").map_err(|e| format!("Could not create {}: {}", full.display(), e))?;
     TELEMETRY_FILES
         .lock()
         .map_err(|e| e.to_string())?
@@ -178,7 +178,7 @@ fn create_official_flight_file(id: u32, team: u32, suffix: char) -> Result<Strin
 /// Inicia una mision creando simultaneamente los dos CSV oficiales 2027.
 pub fn file_csv_start_official_flight_recording(team: u32) -> Result<(String, String), String> {
     if file_csv_is_recording() {
-        return Err("Ya existe una grabación CSV activa; detenela antes de iniciar otra".into());
+        return Err("CSV recording is already active. Stop it before starting another recording.".into());
     }
 
     let container = create_official_flight_file(CONTAINER_FILE_ID, team, 'C')?;
@@ -263,6 +263,12 @@ pub fn file_csv_writeLine_telemetry_if_recording(id: u32, line: &str) {
 }
 
 use std::io::Write;
+
+/// Copies the source bytes while row appends are paused, so export sees complete rows.
+pub fn read_csv_snapshot(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    let _files = TELEMETRY_FILES.lock().map_err(|error| error.to_string())?;
+    fs::read(path).map_err(|error| format!("Could not read CSV: {error}"))
+}
 
 pub fn file_csv_readLine_telemetry(id: u32, line: usize) -> Option<String> {
     let files = TELEMETRY_FILES.lock().unwrap();

@@ -65,6 +65,8 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        // Render extra backing pixels on standard-density displays without changing label styling.
+        devicePixelRatio: Math.max(2, window.devicePixelRatio || 1),
         animation: false,
         interaction: {
           intersect: false,

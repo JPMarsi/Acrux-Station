@@ -2,6 +2,16 @@ import { writable } from 'svelte/store';
 
 const MAX_POINTS = 20;
 
+/** @param {{ received: number, lost: number, labels: number[] }} history @param {number} packet */
+function packetCounts(history, packet) {
+  const previous = history.labels.at(-1);
+  if (previous === undefined || packet < previous) return { received: 1, lost: 0 };
+  return {
+    received: history.received + Number(packet !== previous),
+    lost: history.lost + Math.max(0, packet - previous - 1)
+  };
+}
+
 /** @param {(number | null)[]} times @param {unknown} value */
 function pushMissionTime(times, value) {
   const parts = String(value ?? '').trim().split(':');
@@ -17,27 +27,30 @@ function pushLimited(array, value) {
 }
 
 function createContainerHistory() {
-  /** @type {{labels:number[], missionTimes:(number | null)[], altitude:number[], temperature:number[], batt_i:number[]}} */
-  const initial = { labels: [], missionTimes: [], altitude: [], temperature: [], batt_i: [] };
+  /** @type {{labels:number[], received:number, lost:number, missionTimes:(number | null)[], altitude:number[], temperature:number[], batt_v:number[], batt_i:number[]}} */
+  const initial = { labels: [], received: 0, lost: 0, missionTimes: [], altitude: [], temperature: [], batt_v: [], batt_i: [] };
   const { subscribe, update, set } = writable(initial);
   return {
     subscribe,
     reset: () => set(initial),
     /** @param {any} sample */
     append: (sample) => update((history) => ({
+      ...packetCounts(history, sample.packet_count),
       labels: pushLimited(history.labels, sample.packet_count),
       missionTimes: pushMissionTime(history.missionTimes, sample.mission_time),
       altitude: pushLimited(history.altitude, sample.altitude),
       temperature: pushLimited(history.temperature, sample.temperature),
+      batt_v: pushLimited(history.batt_v, sample.batt_v),
       batt_i: pushLimited(history.batt_i, sample.batt_i)
     }))
   };
 }
 
 function createPocketQubeHistory() {
-  /** @type {{labels:number[], missionTimes:(number | null)[], altitude:number[], temperature:number[], voltage:number[], current:number[], rot_rate_x:number[], rot_rate_y:number[], rot_rate_z:number[], gnss_latitude:number[], gnss_longitude:number[], solar_1:number[], solar_2:number[]}} */
+  /** @type {{labels:number[], received:number, lost:number, missionTimes:(number | null)[], altitude:number[], temperature:number[], voltage:number[], current:number[], rot_rate_x:number[], rot_rate_y:number[], rot_rate_z:number[], accel_x:number[], accel_y:number[], accel_z:number[], gnss_latitude:number[], gnss_longitude:number[], solar_1:number[], solar_2:number[]}} */
   const initial = {
-    labels: [], missionTimes: [], altitude: [], temperature: [], voltage: [], current: [],
+    labels: [], received: 0, lost: 0, missionTimes: [], altitude: [], temperature: [], voltage: [], current: [],
+    accel_x: [], accel_y: [], accel_z: [],
     rot_rate_x: [], rot_rate_y: [], rot_rate_z: [], gnss_latitude: [], gnss_longitude: [],
     solar_1: [], solar_2: []
   };
@@ -47,6 +60,7 @@ function createPocketQubeHistory() {
     reset: () => set(initial),
     /** @param {any} sample */
     append: (sample) => update((history) => ({
+      ...packetCounts(history, sample.packet_count),
       labels: pushLimited(history.labels, sample.packet_count),
       missionTimes: pushMissionTime(history.missionTimes, sample.mission_time),
       altitude: pushLimited(history.altitude, sample.altitude),
@@ -56,6 +70,9 @@ function createPocketQubeHistory() {
       rot_rate_x: pushLimited(history.rot_rate_x, sample.rot_rate_x),
       rot_rate_y: pushLimited(history.rot_rate_y, sample.rot_rate_y),
       rot_rate_z: pushLimited(history.rot_rate_z, sample.rot_rate_z),
+      accel_x: pushLimited(history.accel_x, sample.accel_x),
+      accel_y: pushLimited(history.accel_y, sample.accel_y),
+      accel_z: pushLimited(history.accel_z, sample.accel_z),
       gnss_latitude: pushLimited(history.gnss_latitude, sample.gnss_latitude),
       gnss_longitude: pushLimited(history.gnss_longitude, sample.gnss_longitude),
       solar_1: pushLimited(history.solar_1, sample.solar_1),

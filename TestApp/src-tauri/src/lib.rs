@@ -21,7 +21,10 @@ pub fn run() {
             app::ui_runtime::get_csv_recording_status,
             app::ui_runtime::list_serial_ports,
             app::ui_runtime::get_serial_config,
-            app::ui_runtime::set_serial_config
+            app::ui_runtime::set_serial_config,
+            app::usb_export::list_usb_drives,
+            app::usb_export::list_flight_csv_files,
+            app::usb_export::export_flight_csv
         ])
         .setup(|app| {
             app::setup(app);

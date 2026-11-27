@@ -5,6 +5,7 @@
   --border: 1px solid var(--line);
   --border-thin: 1px solid var(--line);
 }
+body:has(.container-redesign) { padding: 0; }
 
 .dashboard.container-redesign {
   display: grid;
@@ -12,7 +13,11 @@
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "toolbar toolbar toolbar" "telemetry charts right";
   gap: 8px;
-  padding: 8px;
+  height: 100dvh;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   background: #e8eef5;
 }
 
@@ -30,7 +35,16 @@
 }
 
 .container-toolbar .team-panel { padding: 0; border: 0; }
-.container-toolbar .team-logo { width: 48px; height: 48px; }
+.container-toolbar .team-logo {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 62px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+.container-toolbar .team-logo-button:hover { box-shadow: none; }
+.container-toolbar .team-logo-button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .container-toolbar > div { display: grid; gap: 2px; }
 .container-toolbar > div span { font-size: .78rem; }
 .container-toolbar .online { color: #086634; }
@@ -48,7 +62,7 @@
 .container-redesign .chart-value { color: white; }
 .container-redesign .charts-panel { padding: 0; border: 0; background: transparent; }
 .container-redesign .chart-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 8px;
 }
@@ -71,20 +85,25 @@
 .container-redesign .commands-grid .csv-toggle,
 .container-redesign .commands-grid .link-config { grid-column: 1 / -1; }
 
-.container-redesign .pocket-controls {
-  grid-area: right;
+.container-left {
+  grid-area: telemetry;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
   min-height: 0;
   overflow: auto;
 }
-.pocket-controls .telemetry-list {
+.container-left > .telemetry-panel {
+  grid-area: auto;
+}
+.container-left .telemetry-list {
   height: auto;
-  grid-auto-rows: minmax(24px, auto);
 }
 
+.dashboard.pocket-redesign {
+  grid-template-columns: minmax(205px, 18fr) minmax(0, 82fr);
+  grid-template-areas: "toolbar toolbar" "telemetry charts";
+}
 .container-redesign .pocket-charts {
   display: grid;
   grid-template-rows: minmax(0, .8fr) minmax(0, 1.2fr);
@@ -103,10 +122,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
+.pocket-inertial { grid-template-columns: minmax(0, 1fr); }
 .pocket-charts .chart-header { flex-wrap: wrap; }
 .pocket-charts .chart-title, .pocket-charts .chart-value { font-size: .78rem; }
 .container-redesign .chart-header { padding-inline: 7px; border-radius: 4px; }
-.container-redesign .chart-canvas-wrap { height: 0; position: relative; padding: 0; background: white; border: 1px solid #d7e0ea; }
+.container-redesign .chart-canvas-wrap { height: 0; position: relative; padding: 0; background: white; border: 0; }
 .container-redesign .commands-grid { height: auto; }
 .container-redesign .right-stack > .panel { border-right: var(--border); }
 

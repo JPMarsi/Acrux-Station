@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ACRUX Rediseño",
+  "productName": "ACRUX Redesign",
   "version": "0.0.1",
   "identifier": "com.acrux.plotstation.rediseno",
   "build": {
@@ -13,7 +13,8 @@
     "windows": [
       {
         "label": "container",
-        "title": "ACRUX Rediseño - Container",
+        "fullscreen": true,
+        "title": "ACRUX Redesign - Container",
         "width": 1366,
         "height": 768,
         "minWidth": 1180,
@@ -23,7 +24,8 @@
       },
       {
         "label": "pocketqube",
-        "title": "ACRUX Rediseño - PocketQube",
+        "fullscreen": true,
+        "title": "ACRUX Redesign - PocketQube",
         "width": 1366,
         "height": 768,
         "minWidth": 1180,
@@ -33,7 +35,8 @@
       },
       {
         "label": "flight",
-        "title": "ACRUX Rediseño - Seguimiento de vuelo",
+        "fullscreen": true,
+        "title": "ACRUX Redesign - Flight Tracking",
         "width": 1180,
         "height": 760,
         "minWidth": 840,

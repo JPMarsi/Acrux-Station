@@ -5,14 +5,15 @@
 
   export let title: string;
   export let missionTime: string;
-  export let manual = false;
+  export let showCsv = true;
 </script>
 
 <header class="container-toolbar">
-  <HeaderTeam showManualButton={manual} />
+  <HeaderTeam />
   <h2>{title}</h2>
-  <div><span>Tiempo de misión</span><strong>{missionTime}</strong></div>
-  <div><span>ESP-NOW</span><strong class:online={$linkStatus.espnow_connected}>{$linkStatus.espnow_connected ? 'Conectado' : 'Desconectado'}</strong></div>
-  <div><span>XBEE</span><strong class:online={$linkStatus.xbee_connected}>{$linkStatus.xbee_connected ? 'Conectado' : 'Desconectado'}</strong></div>
-  <div><span>CSV</span><strong class:recording={$csvRecording.active}>{$csvRecording.active ? '● REC' : 'Detenido'}</strong></div>
+  <div><span>Mission Time</span><strong>{missionTime}</strong></div>
+  <div><span>ESP-NOW</span><strong class:online={$linkStatus.espnow_connected}>{$linkStatus.espnow_connected ? 'Connected' : 'Disconnected'}</strong></div>
+  {#if showCsv}
+    <div><span>CSV</span><strong class:recording={$csvRecording.active}>{$csvRecording.active ? '● REC' : 'Stopped'}</strong></div>
+  {/if}
 </header>

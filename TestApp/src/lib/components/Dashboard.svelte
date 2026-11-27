@@ -7,6 +7,7 @@
   import PocketQubeDashboard from './PocketQubeDashboard.svelte';
   import FlightDashboard from './FlightDashboard.svelte';
   import MissionManual from './MissionManual.svelte';
+  import { manualOpen } from '../stores/manual';
 
   import {
     initTelemetry,
@@ -15,10 +16,27 @@
 
   let payloadView = '';
   let demo = false;
+  /** @type {ReturnType<typeof getCurrentWindow> | undefined} */
+  let appWindow;
+
+  /** @param {KeyboardEvent} event */
+  async function handleFullscreenKey(event) {
+    if (!appWindow || event.defaultPrevented || event.repeat
+      || (event.key === 'Escape' && event.target instanceof HTMLInputElement && event.target.dataset.selecting === 'true')
+      || (event.key !== 'F11' && (event.key !== 'Escape' || $manualOpen))) return;
+    event.preventDefault();
+    try {
+      const fullscreen = await appWindow.isFullscreen();
+      if (event.key === 'F11' || fullscreen) await appWindow.setFullscreen(!fullscreen);
+    } catch (error) {
+      console.error('Could not switch display mode:', error);
+    }
+  }
 
   onMount(async () => {
     try {
-      payloadView = getCurrentWindow().label;
+      appWindow = getCurrentWindow();
+      payloadView = appWindow.label;
     } catch {
       const params = new URLSearchParams(window.location.search);
       payloadView = params.get('view') ?? 'container';
@@ -33,6 +51,8 @@
   });
 </script>
 
+<svelte:window on:keydown|capture={handleFullscreenKey} />
+
 {#if payloadView === 'pocketqube'}
   <PocketQubeDashboard />
 {:else if payloadView === 'flight'}
@@ -41,6 +61,6 @@
   <ContainerDashboard />
 {/if}
 
-{#if payloadView && payloadView !== 'flight'}
+{#if payloadView}
   <MissionManual />
 {/if}

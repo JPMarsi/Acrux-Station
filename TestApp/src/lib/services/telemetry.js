@@ -13,6 +13,8 @@ let unlistenPocketQube = null;
 let unlistenCsvRecording = null;
 /** @type {null | (() => void)} */
 let unlistenLinkStatus = null;
+/** @type {null | (() => void)} */
+let unlistenReset = null;
 
 export async function initTelemetry() {
   try {
@@ -44,15 +46,20 @@ export async function initTelemetry() {
   unlistenLinkStatus = await listen('link-status-update', (event) => {
     linkStatus.set(event.payload);
   });
+  unlistenReset = await listen('telemetry-session-reset', (event) => applyReset(event.payload));
 
 }
 
-export async function resetTelemetrySession() {
-  const resetData = await invoke('reset_app');
+/** @param {{container: any, pocketqube: any}} resetData */
+function applyReset(resetData) {
   containerTelemetry.set(resetData.container);
   pocketQubeTelemetry.set(resetData.pocketqube);
   containerTelemetryHistory.reset();
   pocketQubeTelemetryHistory.reset();
+}
+
+export async function resetTelemetrySession() {
+  const resetData = await invoke('reset_app');
   return resetData;
 }
 
@@ -61,8 +68,10 @@ export function destroyTelemetryListener() {
   if (unlistenPocketQube) unlistenPocketQube();
   if (unlistenCsvRecording) unlistenCsvRecording();
   if (unlistenLinkStatus) unlistenLinkStatus();
+  if (unlistenReset) unlistenReset();
   unlistenContainer = null;
   unlistenPocketQube = null;
   unlistenCsvRecording = null;
   unlistenLinkStatus = null;
+  unlistenReset = null;
 }

@@ -9,13 +9,11 @@ export async function getSerialConfig() {
 }
 
 /**
- * @param {{espnow_port:string, espnow_baud_rate:number, xbee_port:string, xbee_baud_rate:number}} config
+ * @param {{espnow_port:string, espnow_baud_rate:number}} config
  */
 export async function setSerialConfig(config) {
   return await invoke('set_serial_config', {
     espnowPort: config.espnow_port,
-    espnowBaudRate: config.espnow_baud_rate,
-    xbeePort: config.xbee_port,
-    xbeeBaudRate: config.xbee_baud_rate
+    espnowBaudRate: config.espnow_baud_rate
   });
 }

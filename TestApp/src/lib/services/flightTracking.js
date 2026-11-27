@@ -1,6 +1,7 @@
 const radiansPerDegree = Math.PI / 180;
 export const staleAfterMs = 1500;
 export const identity = [0, 0, 0, 1];
+export const attitudeView = { pitch: -23, yaw: 30 };
 export const aeroclub = { latitude: -33.648272, longitude: -65.420338 };
 
 /**
@@ -39,6 +40,28 @@ export function cubeTransform(rotation) {
 }
 
 /**
+ * Projects the model's local axes using the same camera as the 3D view.
+ * @param {number[]} rotation
+ */
+export function projectAttitudeAxes([x, y, z, w]) {
+  const pitch = attitudeView.pitch * radiansPerDegree;
+  const yaw = attitudeView.yaw * radiansPerDegree;
+  const right = Math.cos(yaw);
+  const forward = Math.sin(yaw);
+  const up = Math.cos(pitch);
+  const tilt = Math.sin(pitch);
+  const axes = [
+    [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)],
+    [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)],
+    [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]
+  ];
+  return axes.map(([east, north, depth]) => ({
+    x: right * east + forward * depth,
+    y: -up * north - tilt * (-forward * east + right * depth)
+  }));
+}
+
+/**
  * Projects GNSS coordinates onto the bundled map, at four meters per SVG unit.
  * @param {number} latitude
  * @param {number} longitude
@@ -56,4 +79,26 @@ export function mapPosition(latitude, longitude, satellites) {
     y: 500 - north / 4,
     inside: Math.hypot(north, east) <= 2000
   };
+}
+
+/** Fit the square map to the panel without stretching and keep the live marker in view.
+ * @param {number} width @param {number} height
+ * @param {{ x: number, y: number, inside: boolean } | null} position
+ */
+export function groundTrackViewBox(width, height, position) {
+  const size = Math.max(width, height);
+  if (!(width > 0 && height > 0)) return '0 0 1000 1000';
+  const mapWidth = 1000 * width / size;
+  const mapHeight = 1000 * height / size;
+  const margin = 36;
+  /** @param {number} span @param {number} [value] */
+  const offset = (span, value) => {
+    const center = (1000 - span) / 2;
+    if (value === undefined) return center;
+    const padding = Math.min(margin, span / 3);
+    const shifted = Math.min(value - padding, Math.max(center, value + padding - span));
+    return Math.max(0, Math.min(1000 - span, shifted));
+  };
+  const marker = position?.inside ? position : null;
+  return `${offset(mapWidth, marker?.x)} ${offset(mapHeight, marker?.y)} ${mapWidth} ${mapHeight}`;
 }
