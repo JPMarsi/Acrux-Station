@@ -46,8 +46,13 @@ function createContainerHistory() {
   };
 }
 
+/** @param {(number | null)[]} values @param {number | null} value */
+function pushMeasurement(values, value) {
+  return [...values, Number.isFinite(value) ? value : null].slice(-MAX_POINTS);
+}
+
 function createPocketQubeHistory() {
-  /** @type {{labels:number[], received:number, lost:number, missionTimes:(number | null)[], altitude:number[], temperature:number[], voltage:number[], current:number[], rot_rate_x:number[], rot_rate_y:number[], rot_rate_z:number[], accel_x:number[], accel_y:number[], accel_z:number[], gnss_latitude:number[], gnss_longitude:number[], solar_1:number[], solar_2:number[]}} */
+  /** @type {{labels:number[], received:number, lost:number, missionTimes:(number | null)[], altitude:(number | null)[], temperature:(number | null)[], voltage:(number | null)[], current:(number | null)[], rot_rate_x:(number | null)[], rot_rate_y:(number | null)[], rot_rate_z:(number | null)[], accel_x:(number | null)[], accel_y:(number | null)[], accel_z:(number | null)[], gnss_latitude:(number | null)[], gnss_longitude:(number | null)[], solar_1:(number | null)[], solar_2:(number | null)[]}} */
   const initial = {
     labels: [], received: 0, lost: 0, missionTimes: [], altitude: [], temperature: [], voltage: [], current: [],
     accel_x: [], accel_y: [], accel_z: [],
@@ -63,20 +68,20 @@ function createPocketQubeHistory() {
       ...packetCounts(history, sample.packet_count),
       labels: pushLimited(history.labels, sample.packet_count),
       missionTimes: pushMissionTime(history.missionTimes, sample.mission_time),
-      altitude: pushLimited(history.altitude, sample.altitude),
-      temperature: pushLimited(history.temperature, sample.temperature),
-      voltage: pushLimited(history.voltage, sample.voltage),
-      current: pushLimited(history.current, sample.current),
-      rot_rate_x: pushLimited(history.rot_rate_x, sample.rot_rate_x),
-      rot_rate_y: pushLimited(history.rot_rate_y, sample.rot_rate_y),
-      rot_rate_z: pushLimited(history.rot_rate_z, sample.rot_rate_z),
-      accel_x: pushLimited(history.accel_x, sample.accel_x),
-      accel_y: pushLimited(history.accel_y, sample.accel_y),
-      accel_z: pushLimited(history.accel_z, sample.accel_z),
-      gnss_latitude: pushLimited(history.gnss_latitude, sample.gnss_latitude),
-      gnss_longitude: pushLimited(history.gnss_longitude, sample.gnss_longitude),
-      solar_1: pushLimited(history.solar_1, sample.solar_1),
-      solar_2: pushLimited(history.solar_2, sample.solar_2)
+      altitude: pushMeasurement(history.altitude, sample.altitude),
+      temperature: pushMeasurement(history.temperature, sample.temperature),
+      voltage: pushMeasurement(history.voltage, sample.voltage),
+      current: pushMeasurement(history.current, sample.current),
+      rot_rate_x: pushMeasurement(history.rot_rate_x, sample.rot_rate_x),
+      rot_rate_y: pushMeasurement(history.rot_rate_y, sample.rot_rate_y),
+      rot_rate_z: pushMeasurement(history.rot_rate_z, sample.rot_rate_z),
+      accel_x: pushMeasurement(history.accel_x, sample.accel_x),
+      accel_y: pushMeasurement(history.accel_y, sample.accel_y),
+      accel_z: pushMeasurement(history.accel_z, sample.accel_z),
+      gnss_latitude: pushMeasurement(history.gnss_latitude, sample.gnss_latitude),
+      gnss_longitude: pushMeasurement(history.gnss_longitude, sample.gnss_longitude),
+      solar_1: pushMeasurement(history.solar_1, sample.solar_1),
+      solar_2: pushMeasurement(history.solar_2, sample.solar_2)
     }))
   };
 }

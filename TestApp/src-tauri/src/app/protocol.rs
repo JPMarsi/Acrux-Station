@@ -1,4 +1,4 @@
-pub const TEAM_ID: u16 = 1234;
+pub const TEAM_ID: u32 = 4093;
 
 pub fn build_start_telemetry() -> String {
     format!("CMD,{},CX,ON", TEAM_ID)

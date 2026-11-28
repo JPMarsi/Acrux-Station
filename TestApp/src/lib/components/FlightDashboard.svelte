@@ -14,12 +14,12 @@
 
   type Sample = {
     packet_count: number;
-    rot_rate_x: number;
-    rot_rate_y: number;
-    rot_rate_z: number;
-    gnss_latitude: number;
-    gnss_longitude: number;
-    gnss_sats: number;
+    rot_rate_x: number | null;
+    rot_rate_y: number | null;
+    rot_rate_z: number | null;
+    gnss_latitude: number | null;
+    gnss_longitude: number | null;
+    gnss_sats: number | null;
   };
 
   let rotation = identity;
@@ -42,8 +42,12 @@
 
   function receive(sample: Sample) {
     const now = performance.now();
-    const nextRates = [sample.rot_rate_x, sample.rot_rate_y, sample.rot_rate_z];
-    const point = mapPosition(sample.gnss_latitude, sample.gnss_longitude, sample.gnss_sats);
+    // The model's vertical Y is the PocketQube's physical Z.
+    const nextRates = [sample.rot_rate_x ?? 0, sample.rot_rate_z ?? 0, -(sample.rot_rate_y ?? 0)];
+    const { gnss_latitude, gnss_longitude, gnss_sats } = sample;
+    const point = gnss_latitude === null || gnss_longitude === null || gnss_sats === null
+      ? null
+      : mapPosition(gnss_latitude, gnss_longitude, gnss_sats);
     const empty = sample.packet_count === 0 && !point && nextRates.every((rate) => rate === 0);
     if (empty || (packet !== null && sample.packet_count < packet)) {
       rotation = identity;
@@ -130,7 +134,7 @@
 
 <main class="flight container-redesign">
   <StationToolbar title="Flight Tracking" missionTime={$containerTelemetry.mission_time} />
-  <AttitudePanel title="PocketQube Attitude" status={gyroStatus} rotation={displayRotation} />
+  <AttitudePanel title="PocketQube Attitude" status={gyroStatus} rotation={displayRotation} zUp />
   <AttitudePanel title="Container Attitude" status="No attitude telemetry" cylindrical />
 
   <section class="panel tracking" aria-label="Tracking map">

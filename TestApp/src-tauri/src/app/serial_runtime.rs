@@ -125,6 +125,15 @@ pub fn start_serial_telemetry_reader(app: &AppHandle) {
             match serialController::serial_read_lines() {
                 Ok(lines) => {
                     for line in lines {
+                        if let Some((_, code)) = line
+                            .strip_prefix("# P ,,b,log,")
+                            .and_then(|event| event.strip_suffix(",e"))
+                            .and_then(|event| event.split_once(','))
+                            .filter(|(_, code)| code.starts_with("CAL_"))
+                        {
+                            let _ = app_handle.emit("pocket-calibration-update", code);
+                            continue;
+                        }
                         process_line(&app_handle, &line, &mut deduplicator);
                     }
                 }
@@ -153,19 +162,19 @@ mod tests {
     #[test]
     fn packet_keys_follow_each_official_format() {
         assert_eq!(
-            packet_key("1234C,1.0,27,F", TelemetrySource::Container).unwrap(),
-            "1234C:27"
+            packet_key("4093C,1.0,27,F", TelemetrySource::Container).unwrap(),
+            "4093C:27"
         );
         assert_eq!(
-            packet_key("1234P,F,1.0,31", TelemetrySource::PocketQube).unwrap(),
-            "1234P:31"
+            packet_key("4093P,F,1.0,31", TelemetrySource::PocketQube).unwrap(),
+            "4093P:31"
         );
     }
 
     #[test]
     fn duplicate_packet_is_rejected() {
         let mut dedup = Deduplicator::default();
-        assert!(dedup.insert_new("1234C:1".into()));
-        assert!(!dedup.insert_new("1234C:1".into()));
+        assert!(dedup.insert_new("4093C:1".into()));
+        assert!(!dedup.insert_new("4093C:1".into()));
     }
 }

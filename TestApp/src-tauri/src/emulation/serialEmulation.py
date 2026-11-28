@@ -7,7 +7,7 @@ import time
 import select
 import random
 
-TEAM_ID = 1234
+TEAM_ID = 4093
 
 telemetry_enabled = False
 container_packet_count = 0

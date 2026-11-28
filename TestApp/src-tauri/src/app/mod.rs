@@ -13,13 +13,14 @@ use tauri::Manager;
 
 use self::container_telemetry::ContainerTelemetry;
 use self::pocketqube_telemetry::PocketQubeTelemetry;
+use self::protocol::TEAM_ID;
 use self::state::AppState;
 
 use crate::modules::fileHandler;
 
 pub fn create_default_container_telemetry() -> ContainerTelemetry {
     ContainerTelemetry {
-        id: "1234C".into(),
+        id: format!("{TEAM_ID}C"),
         mission_time: "0.000".into(),
         packet_count: 0,
         command_count: 0,
@@ -37,32 +38,32 @@ pub fn create_default_container_telemetry() -> ContainerTelemetry {
 
 pub fn create_default_pocketqube_telemetry() -> PocketQubeTelemetry {
     PocketQubeTelemetry {
-        id: "1234P".into(),
+        id: format!("{TEAM_ID}P"),
         mode: "F".into(),
         mission_time: "0".into(),
         packet_count: 0,
         command_count: 0,
-        altitude: 0.0,
-        temperature: 0.0,
-        pressure: 0.0,
-        voltage: 0.0,
-        current: 0.0,
+        altitude: None,
+        temperature: None,
+        pressure: None,
+        voltage: None,
+        current: None,
         gnss_time: "00:00:00".into(),
-        gnss_altitude: 0.0,
-        gnss_latitude: 0.0,
-        gnss_longitude: 0.0,
-        gnss_sats: 0,
-        rot_rate_x: 0.0,
-        rot_rate_y: 0.0,
-        rot_rate_z: 0.0,
-        accel_x: 0.0,
-        accel_y: 0.0,
-        accel_z: 0.0,
-        mag_x: 0.0,
-        mag_y: 0.0,
-        mag_z: 0.0,
-        solar_1: 0.0,
-        solar_2: 0.0,
+        gnss_altitude: None,
+        gnss_latitude: None,
+        gnss_longitude: None,
+        gnss_sats: None,
+        rot_rate_x: None,
+        rot_rate_y: None,
+        rot_rate_z: None,
+        accel_x: None,
+        accel_y: None,
+        accel_z: None,
+        mag_x: None,
+        mag_y: None,
+        mag_z: None,
+        solar_1: None,
+        solar_2: None,
         mech_state: "0x00".into(),
         cmd_echo: "NONE".into(),
         image_stabilization: "NONE".into(),

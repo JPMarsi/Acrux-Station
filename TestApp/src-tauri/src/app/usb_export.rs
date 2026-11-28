@@ -129,11 +129,11 @@ mod tests {
 
     #[test]
     fn only_csv_basenames_are_allowed() {
-        assert!(is_csv_name("Flight_1234C.csv"));
+        assert!(is_csv_name("Flight_4093C.csv"));
         assert!(is_csv_name("Flight test.CSV"));
-        assert!(!is_csv_name("../Flight_1234C.csv"));
-        assert!(!is_csv_name("C:\\Flight_1234C.csv"));
-        assert!(!is_csv_name("Flight_1234C.csv:stream"));
+        assert!(!is_csv_name("../Flight_4093C.csv"));
+        assert!(!is_csv_name("C:\\Flight_4093C.csv"));
+        assert!(!is_csv_name("Flight_4093C.csv:stream"));
         assert!(!is_csv_name("flight.txt"));
     }
 
@@ -145,7 +145,7 @@ mod tests {
         fs::create_dir(&directory).unwrap();
         let source = directory.join("source.csv");
         let destination = directory.join("destination.csv");
-        let recording = b"ID,ALTITUDE\r\n1234C,12.3\r\n";
+        let recording = b"ID,ALTITUDE\r\n4093C,12.3\r\n";
         fs::write(&source, recording).unwrap();
         copy_csv(&source, &destination).unwrap();
         assert_eq!(fs::read(&destination).unwrap(), recording);

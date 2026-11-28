@@ -4,6 +4,7 @@ import { containerTelemetry, pocketQubeTelemetry } from '../stores/telemetry';
 import { containerTelemetryHistory, pocketQubeTelemetryHistory } from '../stores/telemetryHistory';
 import { csvRecording } from '../stores/csvRecording';
 import { linkStatus } from '../stores/linkStatus';
+import { commandConsole } from '../stores/commandConsole';
 
 /** @type {null | (() => void)} */
 let unlistenContainer = null;
@@ -15,6 +16,20 @@ let unlistenCsvRecording = null;
 let unlistenLinkStatus = null;
 /** @type {null | (() => void)} */
 let unlistenReset = null;
+/** @type {null | (() => void)} */
+let unlistenCalibration = null;
+
+/** @type {Record<string, string>} */
+const calibrationMessages = {
+  CAL_BARO_OK: '[OK] PocketQube barometric altitude reference set.',
+  CAL_BARO_SIMULATION: '[ERROR] Exit pressure simulation before calibrating altitude.',
+  CAL_BARO_NO_PRESSURE: '[ERROR] No valid barometric pressure for calibration.',
+  CAL_GYRO_START: '[CAL] Keep PocketQube still for about two seconds.',
+  CAL_GYRO_OK: '[OK] PocketQube gyro bias calibrated.',
+  CAL_GYRO_NO_SAMPLE: '[ERROR] Gyro or accelerometer sample unavailable.',
+  CAL_GYRO_MOVING: '[ERROR] Gyro calibration cancelled. Keep PocketQube still and retry.',
+  CAL_GYRO_BUSY: '[ERROR] Gyro calibration already in progress.'
+};
 
 export async function initTelemetry() {
   try {
@@ -47,6 +62,13 @@ export async function initTelemetry() {
     linkStatus.set(event.payload);
   });
   unlistenReset = await listen('telemetry-session-reset', (event) => applyReset(event.payload));
+  unlistenCalibration = await listen('pocket-calibration-update', (event) => {
+    const code = String(event.payload);
+    if (!Object.hasOwn(calibrationMessages, code)) return;
+    const message = calibrationMessages[code];
+    commandConsole.push(message, message.startsWith('[ERROR]') ? 'error'
+      : message.startsWith('[OK]') ? 'success' : 'idle');
+  });
 
 }
 
@@ -69,9 +91,11 @@ export function destroyTelemetryListener() {
   if (unlistenCsvRecording) unlistenCsvRecording();
   if (unlistenLinkStatus) unlistenLinkStatus();
   if (unlistenReset) unlistenReset();
+  if (unlistenCalibration) unlistenCalibration();
   unlistenContainer = null;
   unlistenPocketQube = null;
   unlistenCsvRecording = null;
   unlistenLinkStatus = null;
   unlistenReset = null;
+  unlistenCalibration = null;
 }

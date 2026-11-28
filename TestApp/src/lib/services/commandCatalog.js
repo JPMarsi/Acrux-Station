@@ -1,4 +1,6 @@
-export const teamPrefix = 'CMD,1234,';
+export const teamId = '4093';
+export const teamPrefix = `CMD,${teamId},`;
+const rawCommandSyntax = teamPrefix + '...';
 
 export const containerCommands = [
   ['START TELEMETRY', 'CX ON'], ['END TELEMETRY', 'CX OFF'],
@@ -22,18 +24,39 @@ const helpGroups = [
     ['CX OFF', 'Stop telemetry for both payloads.'],
     ['ST GPS', 'Set mission time from the station UTC clock.'],
     ['ST HH:MM:SS', 'Set a specific mission time in UTC.'],
-    ['CAL', 'Calibrate the payload altitude reference.'],
+    ['CAL', 'Send altitude calibration to the Container.'],
+    ['CAL POCKET', 'Zero PocketQube barometric altitude in flight mode using the current pressure.'],
+    ['CAL GYRO', 'Hold the PocketQube still for about two seconds to calibrate gyro bias on all three axes.'],
     ['ZERO ATTITUDE', 'Set the current attitude as zero in Flight Tracking.']
   ]],
   ['Simulation', [
-    ['SIM ENABLE', 'Enable pressure simulation.'],
-    ['SIM ACTIVATE', 'Activate pressure simulation after enabling it.'],
-    ['SIM DISABLE', 'Exit pressure simulation.'],
+    ['SIM ENABLE', 'Allow pressure simulation while continuing physical measurements.'],
+    ['SIM ACTIVATE', 'Switch to simulated pressure. Send SIMP to supply the first sample.'],
+    ['SIM DISABLE', 'Stop any file playback and return to physical pressure measurements.'],
     ['SIMP <Pa>', 'Send one pressure sample while simulation is active.'],
     ['SIM FILE', 'Send samples from a pressure file at 1 Hz.'],
     ['SIM STOP', 'Stop file playback and disable simulation.']
   ]],
-  ['PocketQube mechanisms', [
+  ['PocketQube diagnostics and filters', [
+    ['PING', 'Query the PocketQube radio. Look for XIAO_PONG in the ground serial monitor.'],
+    ['NADIR TESTDIR ENABLE', 'Enable the nadir report when telemetry and attitude measurements are available.'],
+    ['NADIR TESTDIR DISABLE', 'Stop the nadir report.'],
+    ['FILTER BARO IIRQ SET FIX 2 5', 'Prepare a second-order 5 Hz barometer low-pass filter. Coefficients are calculated on the Nano.'],
+    ['FILTER NADIR CONV SET WIND 8', 'Prepare an eight-sample moving average for nadir.'],
+    ['FILTER BARO REMOVE', 'Remove the pending barometer filter. Replace BARO with NADIR for the nadir filter.'],
+    ['FILTER RESET', 'Clear and apply both filters. The settings are saved if the Nano SD card is available.'],
+    ['FILTER APPLY', 'Apply pending filters and save them if the Nano SD card is available.'],
+    ['FILTER TEST ENABLE', 'Enable raw and filtered barometer reports on the Nano UART while telemetry is active.'],
+    ['FILTER TEST DISABLE', 'Stop the barometer test report. The active filter keeps running.']
+  ]],
+  ['PocketQube camera servos', [
+    ['MEC CAMERA ENABLE', 'Enable automatic camera stabilization on the Nano.'],
+    ['MEC CAMERA DISABLE', 'Disable automatic camera stabilization on the Nano.'],
+    ['MEC YAW <µs>', 'Set the Nano yaw servo pulse from 1000 to 2000 µs.'],
+    ['MEC PITCH <µs>', 'Set the Nano pitch servo pulse from 1000 to 2000 µs.'],
+    ['MEC ROLL <µs>', 'Set the Nano roll servo pulse from 1000 to 2000 µs.']
+  ]],
+  ['Mechanism shortcuts for compatible firmware', [
     ['MEC SOLAR_1 DEPLOY', 'Deploy solar panel 1.'],
     ['MEC SOLAR_2 DEPLOY', 'Deploy solar panel 2.'],
     ['MEC BOOM DEPLOY', 'Deploy the boom.'],
@@ -45,12 +68,13 @@ const helpGroups = [
   ['Station', [
     ['PORTS', 'List available serial ports.'],
     ['PORT <COM>', 'Select the ESP-NOW serial port. Press Space, then use Up or Down to select a port.'],
+    ['USB', 'Select the only removable drive, or list all drives if several are connected.'],
     ['USB <drive>', 'Select a removable drive. Press Space, then use Up or Down to select a drive letter.'],
     ['SEND <filename.csv>', 'Copy a named CSV to the selected USB drive. Press Space, then use Up or Down to select a file.'],
     ['CSV START', 'Start recording both payloads.'],
     ['CSV STOP', 'Stop recording both payloads.'],
     ['RESET', 'Close the serial port, stop recording, and clear live data.'],
-    ['CMD,1234,...', 'Send a raw protocol command.'],
+    [rawCommandSyntax, 'Send a raw protocol command.'],
     ['HELP <command>', 'Show the syntax and a short description of a command.']
   ]],
   ['Test firmware', [
@@ -72,7 +96,7 @@ export function commandHelp(topic = '') {
   const alias = [...containerCommands, ...pocketCommands].find(([label]) => label === query);
   const canonical = alias?.[1] ?? query;
   const lookup = canonical === 'RESET APP' ? 'RESET'
-    : canonical.startsWith('CMD,') ? 'CMD,1234,...'
+    : canonical.startsWith('CMD,') ? rawCommandSyntax
     : /^ST \d{2}:\d{2}:\d{2}$/.test(canonical) ? 'ST HH:MM:SS'
     : /^SIMP \d/.test(canonical) ? 'SIMP'
     : /^CSV START (?:MISSION|FLIGHT)$/.test(canonical) ? 'CSV START'
@@ -105,6 +129,20 @@ export function wireCommand(command) {
     return teamPrefix + 'ST,' + time;
   }
   if (value.startsWith('SIMP ')) return teamPrefix + 'SIMP,' + parsePressure(value.slice(5));
+  if (value === 'CAL POCKET') return `CMD,${teamId}P,CAL,BARO`;
+  if (value === 'CAL GYRO') return `CMD,${teamId}P,CAL,GYRO`;
+  if (/^(?:PING|NADIR TESTDIR (?:ENABLE|DISABLE)|FILTER (?:TEST (?:ENABLE|DISABLE)|APPLY|RESET|(?:BARO|NADIR) (?:REMOVE|CONV SET WIND [1-9]\d*|IIRQ SET FIX [1-4] -?\d+(?:\.\d+)?(?: -?\d+(?:\.\d+)?)*)))$/.test(value)) {
+    return `CMD,${teamId}P,` + value.replaceAll(' ', ',');
+  }
+  const servo = /^MEC (YAW|PITCH|ROLL) (\d+)$/.exec(value);
+  if (servo) {
+    const pulse = Number(servo[2]);
+    if (pulse < 1000 || pulse > 2000) throw new Error('Servo pulse must be between 1000 and 2000 µs.');
+    return `CMD,${teamId}P,MEC,${servo[1]},${pulse}`;
+  }
+  if (/^MEC CAMERA (?:ENABLE|DISABLE)$/.test(value)) {
+    return `CMD,${teamId}P,` + value.replaceAll(' ', ',');
+  }
   if (/^(?:CX (?:ON|OFF)|CAL|SIM (?:ENABLE|ACTIVATE|DISABLE)|MEC (?:SOLAR_[12] DEPLOY|BOOM DEPLOY|CAMERA (?:ON|OFF)|CAMERA_ROTATE -?90)|TEST (?:GNSS (?:ON|OFF)|DROP))$/.test(value)) {
     return teamPrefix + value.replaceAll(' ', ',');
   }

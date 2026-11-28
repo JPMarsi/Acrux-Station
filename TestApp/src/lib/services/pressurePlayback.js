@@ -1,4 +1,4 @@
-import { parsePressure, teamPrefix } from './commandCatalog.js';
+import { parsePressure, teamId, teamPrefix } from './commandCatalog.js';
 
 /** @param {string} content */
 export function readPressureSamples(content) {
@@ -6,10 +6,13 @@ export function readPressureSamples(content) {
   for (const [index, raw] of content.replace(/^\uFEFF/, '').split(/\r?\n/).entries()) {
     const line = raw.trim();
     if (!line || line.startsWith('#') || /^(PRESSURE|PRESSURE_PA)$/i.test(line)) continue;
-    const field = /^(?:CMD,(?:1234|TEAM_ID),SIMP,)?(\d+(?:\.\d+)?)$/i.exec(line);
+    const field = /^(?:CMD,(\d{4}|TEAM_ID),SIMP,)?(\d+(?:\.\d+)?)$/i.exec(line);
     try {
       if (!field) throw new Error('Expected a pressure value or an ACRUX SIMP command.');
-      samples.push(parsePressure(field[1]));
+      if (field[1] && ![teamId, 'TEAM_ID'].includes(field[1].toUpperCase())) {
+        throw new Error(`Expected a pressure command for team ${teamId}.`);
+      }
+      samples.push(parsePressure(field[2]));
     } catch (error) {
       throw new Error(`Line ${index + 1}: ${error instanceof Error ? error.message : String(error)}`);
     }

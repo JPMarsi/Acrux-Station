@@ -4,6 +4,10 @@
 #include <freertos/queue.h>
 #include <math.h>
 
+#define ACRUX_TEAM_ID "4093"
+static constexpr char COMMAND_PREFIX[] = "CMD," ACRUX_TEAM_ID ",";
+static constexpr size_t COMMAND_PREFIX_LENGTH = sizeof(COMMAND_PREFIX) - 1;
+
 // Banco de ensayo de ACRUX. Todos los datos y mecanismos son simulados.
 static const uint8_t BROADCAST_MAC[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 static const uint32_t TELEMETRY_PERIOD_MS = 1000; // 1 Hz por payload.
@@ -41,7 +45,8 @@ void onReceive(const esp_now_recv_info_t *, const uint8_t *data, int length) {
 #else
 void onReceive(const uint8_t *, const uint8_t *data, int length) {
 #endif
-  if (length < 10 || length > 120 || memcmp(data, "CMD,1234,", 9) != 0) return;
+  if (length <= static_cast<int>(COMMAND_PREFIX_LENGTH) || length > 120 ||
+      memcmp(data, COMMAND_PREFIX, COMMAND_PREFIX_LENGTH) != 0) return;
   Command command = {};
   memcpy(command.text, data, length);
   xQueueSend(radioCommands, &command, 0);
@@ -95,7 +100,7 @@ void sendTelemetry(uint32_t now) {
 
   char line[250];
   int length = snprintf(line, sizeof(line),
-      "1234C,%.3f,%lu,%lu,%c,%.1f,%.1f,%.1f,%.2f,%.1f,0x00,%s,%s,,telemetry",
+      ACRUX_TEAM_ID "C,%.3f,%lu,%lu,%c,%.1f,%.1f,%.1f,%.2f,%.1f,0x00,%s,%s,,telemetry",
       missionTime, (unsigned long)packetCount, (unsigned long)containerCommands,
       mode, altitude, pressure, temperature, battery, current, state, containerEcho);
   sendPacket(line, length);
@@ -107,7 +112,7 @@ void sendTelemetry(uint32_t now) {
 
   // CSV del parser de ACRUX: 30 campos base. Velocidades angulares en °/s.
   length = snprintf(line, sizeof(line),
-      "1234P,%c,%.3f,%lu,%lu,%.1f,%.1f,%.1f,%.2f,%.1f,"
+      ACRUX_TEAM_ID "P,%c,%.3f,%lu,%lu,%.1f,%.1f,%.1f,%.2f,%.1f,"
       "%02lu:%02lu:%02lu,%.1f,%.6f,%.6f,%d,"
       "%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,"
       "%.1f,%.1f,%.1f,%.2f,%.2f,0x%02X,%s,%s,CAMERA_%d,,telemetry",
@@ -147,8 +152,8 @@ bool applyMechanism(const char *arg) {
 }
 
 void handleCommand(const char *line) {
-  if (strncmp(line, "CMD,1234,", 9) != 0) return;
-  const char *command = line + 9;
+  if (strncmp(line, COMMAND_PREFIX, COMMAND_PREFIX_LENGTH) != 0) return;
+  const char *command = line + COMMAND_PREFIX_LENGTH;
   if (strcmp(command, "CX,ON") == 0) {
     if (!telemetryEnabled) lastTelemetry = millis() - TELEMETRY_PERIOD_MS;
     telemetryEnabled = true;

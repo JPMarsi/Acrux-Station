@@ -404,7 +404,7 @@ Recibe una línea serial con formato CSV y la convierte en un objeto Rust tipado
 Ejemplo conceptual:
 
 ```text
-1234,12:34:56,1,F,ASCENT,...,,telemetry
+4093,12:34:56,1,F,ASCENT,...,,telemetry
 ```
 
 Esa línea se descompone y se transforma en una instancia de `Telemetry`.

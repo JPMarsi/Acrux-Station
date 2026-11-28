@@ -4,12 +4,11 @@ use tauri::{AppHandle, Emitter, State};
 
 use super::container_telemetry::ContainerTelemetry;
 use super::pocketqube_telemetry::PocketQubeTelemetry;
+use super::protocol::{self, TEAM_ID};
 use super::serial_service;
 use super::state::AppState;
 use crate::modules::fileHandler;
 use crate::modules::serialController::{self, SerialConfig};
-
-const TEAM_ID: u32 = 1234;
 
 #[derive(Clone, Serialize)]
 pub struct TelemetrySnapshot {
@@ -53,12 +52,14 @@ pub fn send_custom_command(
         return Err("The command is empty".into());
     }
 
-    if clean.eq_ignore_ascii_case("START TELEMETRY") || clean.eq_ignore_ascii_case("CMD,1234,CX,ON")
+    if clean.eq_ignore_ascii_case("START TELEMETRY")
+        || clean.eq_ignore_ascii_case(&protocol::build_start_telemetry())
     {
         return serial_service::start_telemetry(&app);
     }
 
-    if clean.eq_ignore_ascii_case("END TELEMETRY") || clean.eq_ignore_ascii_case("CMD,1234,CX,OFF")
+    if clean.eq_ignore_ascii_case("END TELEMETRY")
+        || clean.eq_ignore_ascii_case(&protocol::build_stop_telemetry())
     {
         return serial_service::stop_telemetry();
     }
@@ -68,6 +69,16 @@ pub fn send_custom_command(
     }
 
     if clean.to_uppercase().starts_with("CMD,") {
+        let target = clean
+            .split(',')
+            .nth(1)
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_uppercase();
+        let target_id = target.strip_suffix(['C', 'P']).unwrap_or(&target);
+        if target_id != TEAM_ID.to_string() {
+            return Err(format!("Commands must target team {TEAM_ID}."));
+        }
         return serial_service::send_protocol_line(&app, clean);
     }
 

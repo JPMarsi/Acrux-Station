@@ -27,7 +27,7 @@
 
   export let title: string = 'Graph';
   export let labels: (string | number)[] = [];
-  export let values: number[] = [];
+  export let values: (number | null)[] = [];
   export let color: string = '#2f855a';
   export let unit: string = '';
   export let formal: boolean = false;
@@ -39,7 +39,7 @@
   $: datasets = buildDatasets(series, title, values, color, formal);
 
   function buildDatasets(
-    lines: typeof series, title: string, values: number[], color: string, formal: boolean
+    lines: typeof series, title: string, values: (number | null)[], color: string, formal: boolean
   ): ChartDataset<'line'>[] {
     return (lines.length ? lines : [{ label: title, values, color }]).map((line) => ({
       label: line.label,
@@ -138,8 +138,8 @@
     chart.update('none');
   }
 
-  $: lastValue =
-    values.length > 0 ? Number(values[values.length - 1]).toFixed(2) : '--';
+  $: latest = values[values.length - 1];
+  $: lastValue = typeof latest === 'number' && Number.isFinite(latest) ? latest.toFixed(2) + unit : '--';
 
   onDestroy(() => {
     if (chart) {
@@ -152,7 +152,7 @@
 <article class="chart-card" class:chart-card-formal={formal}>
   <div class="chart-header">
     <div class="chart-title">{title}</div>
-    {#if series.length === 0}<div class="chart-value">{lastValue}{unit}</div>{/if}
+    {#if series.length === 0}<div class="chart-value">{lastValue}</div>{/if}
   </div>
 
   <div class="chart-canvas-wrap">

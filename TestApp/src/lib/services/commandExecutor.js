@@ -3,7 +3,7 @@ import { get } from 'svelte/store';
 import { sendCustomCommand } from './commands';
 import { resetTelemetrySession } from './telemetry';
 import { commandConsole } from '../stores/commandConsole';
-import { commandHelp, teamPrefix, wireCommand } from './commandCatalog';
+import { commandHelp, teamId, teamPrefix, wireCommand } from './commandCatalog';
 import { playPressure, readPressureSamples } from './pressurePlayback';
 import { terminalFileCommand } from './terminalFiles';
 
@@ -66,7 +66,10 @@ export async function executeProtocolCommand(command) {
     const wire = reset || normalized === 'ZERO ATTITUDE' ? ''
       : normalized === 'SIM STOP' ? disable : wireCommand(trimmed);
 
-    if (playback && (reset || wire.toUpperCase() === disable)) {
+    const simulationDisable = ['', 'P', 'C'].some(
+      (suffix) => wire.toUpperCase() === `CMD,${teamId}${suffix},SIM,DISABLE`
+    );
+    if (playback && (reset || simulationDisable)) {
       playback.controller.abort();
       await playback.done;
     } else if (playback && /,SIM(?:P)?,/i.test(wire)) {

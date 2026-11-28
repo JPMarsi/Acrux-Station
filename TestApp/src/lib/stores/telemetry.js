@@ -1,8 +1,9 @@
 import { writable } from 'svelte/store';
+import { teamId } from '../services/commandCatalog';
 
 // Estructura oficial 2027 exclusiva del Container.
 export const containerTelemetry = writable({
-  id: '1234C',
+  id: teamId + 'C',
   mission_time: '0.000',
   packet_count: 0,
   command_count: 0,
@@ -19,7 +20,7 @@ export const containerTelemetry = writable({
 
 // Estructura oficial 2027 exclusiva del PocketQube.
 export const pocketQubeTelemetry = writable({
-  id: '1234P',
+  id: teamId + 'P',
   mode: 'F',
   mission_time: '0',
   packet_count: 0,

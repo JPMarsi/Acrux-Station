@@ -27,9 +27,20 @@ export async function terminalFileCommand(input) {
 
   const verb = match[1].toUpperCase();
   const argument = (match[2] ?? '').trim();
+  if (verb === 'USB' && !argument) {
+    const drives = await commandChoices('USB');
+    if (drives.length === 1) {
+      selectedDrive = drives[0];
+      return `USB destination set to ${selectedDrive}`;
+    }
+    if (!drives.includes(selectedDrive)) selectedDrive = '';
+    if (!drives.length) return 'No removable USB drives found.';
+    const status = selectedDrive ? `Selected: ${selectedDrive}` : 'Choose a destination with USB <drive>.';
+    return `Removable USB drives: ${drives.join(', ')}. ${status}`;
+  }
   if (verb === 'PORTS' || !argument) {
     const values = await commandChoices(verb === 'PORTS' ? 'PORT' : /** @type {SelectionCommand} */ (verb));
-    const title = verb === 'USB' ? 'Removable USB drives' : verb === 'SEND' ? 'Available CSV files' : 'Available serial ports';
+    const title = verb === 'SEND' ? 'Available CSV files' : 'Available serial ports';
     return `${title}: ${values.length ? values.join(', ') : 'none found.'}`;
   }
   if (verb === 'PORT') {
@@ -45,7 +56,7 @@ export async function terminalFileCommand(input) {
     selectedDrive = drive;
     return `USB destination set to ${drive}`;
   }
-  if (!selectedDrive) throw new Error('Select a USB destination first with USB.');
+  if (!selectedDrive) throw new Error('Select a USB destination first. Type USB or specify a drive, for example USB E:.');
   const destination = await invoke('export_flight_csv', { filename: argument.replace(/^"(.+)"$/, '$1'), drive: selectedDrive });
   return `CSV copied to ${destination}`;
 }

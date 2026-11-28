@@ -386,8 +386,8 @@ mod tests {
 
     #[test]
     fn official_names_and_headers_match_2027_formats() {
-        assert_eq!(official_flight_file_name(1234, 'C'), "Flight_1234C.csv");
-        assert_eq!(official_flight_file_name(1234, 'P'), "Flight_1234P.csv");
+        assert_eq!(official_flight_file_name(4093, 'C'), "Flight_4093C.csv");
+        assert_eq!(official_flight_file_name(4093, 'P'), "Flight_4093P.csv");
         assert_eq!(CONTAINER_HEADER.split(',').count(), 13);
         assert_eq!(POCKETQUBE_HEADER.split(',').count(), 30);
     }

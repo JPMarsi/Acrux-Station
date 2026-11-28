@@ -2,14 +2,15 @@
   import { identity, projectAttitudeAxes } from '../services/flightTracking';
 
   export let rotation: number[];
+  export let zUp = false;
 
   const axes = [
     { label: 'X', color: '#b52932' },
     { label: 'Y', color: '#167444' },
     { label: 'Z', color: '#1b50a7' }
   ];
-  const fixed = projectAttitudeAxes(identity);
-  $: body = projectAttitudeAxes(rotation);
+  $: fixed = projectAttitudeAxes(identity, zUp);
+  $: body = projectAttitudeAxes(rotation, zUp);
   $: frames = [{ title: 'Reference frame', points: fixed }, { title: 'Body frame', points: body }];
 </script>
 

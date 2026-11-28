@@ -6,6 +6,7 @@
   export let status: string;
   export let rotation = identity;
   export let cylindrical = false;
+  export let zUp = false;
 
   const cameraTransform = `rotateX(${attitudeView.pitch}deg) rotateY(${attitudeView.yaw}deg)`;
   const sides = Array.from({ length: 12 }, (_, index) => index * 30);
@@ -31,7 +32,7 @@
         <span class="bottom"></span>
       </div>
     </div>
-    <div class="frames-slot"><AttitudeFrames {rotation} /></div>
+    <div class="frames-slot"><AttitudeFrames {rotation} {zUp} /></div>
     <small class="status">{status}</small>
   </div>
 </section>

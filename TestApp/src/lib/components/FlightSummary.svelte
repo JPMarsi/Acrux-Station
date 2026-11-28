@@ -9,14 +9,14 @@
     ['LAUNCH_PAD', 'Preflight'], ['ASCENT', 'Ascent'], ['APOGEE', 'Apogee'],
     ['DESCENT', 'Descent'], ['LANDED', 'Landing']
   ];
-  type History = { missionTimes: (number | null)[]; altitude: number[] };
+  type History = { missionTimes: (number | null)[]; altitude: (number | null)[] };
   const observed = new Map<string, string>();
   let seenPhases = new Set<string>();
   let events: { time: string; origin: string; description: string }[] = [];
   let previousPacket: number | null = null;
 
   function altitudeByTime(history: History) {
-    const result = new Map<number, number>();
+    const result = new Map<number, number | null>();
     history.missionTimes.forEach((time, index) => {
       if (time !== null) result.set(time, history.altitude[index]);
     });

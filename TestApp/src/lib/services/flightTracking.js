@@ -42,8 +42,9 @@ export function cubeTransform(rotation) {
 /**
  * Projects the model's local axes using the same camera as the 3D view.
  * @param {number[]} rotation
+ * @param {boolean} [zUp] Whether physical Z follows the model's long axis.
  */
-export function projectAttitudeAxes([x, y, z, w]) {
+export function projectAttitudeAxes([x, y, z, w], zUp = false) {
   const pitch = attitudeView.pitch * radiansPerDegree;
   const yaw = attitudeView.yaw * radiansPerDegree;
   const right = Math.cos(yaw);
@@ -55,7 +56,9 @@ export function projectAttitudeAxes([x, y, z, w]) {
     [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)],
     [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]
   ];
-  return axes.map(([east, north, depth]) => ({
+  const [modelX, modelY, modelZ] = axes;
+  const frameAxes = zUp ? [modelX, modelZ.map((component) => -component), modelY] : axes;
+  return frameAxes.map(([east, north, depth]) => ({
     x: right * east + forward * depth,
     y: -up * north - tilt * (-forward * east + right * depth)
   }));
