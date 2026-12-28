@@ -61,6 +61,9 @@ export async function executeProtocolCommand(command) {
       commandConsole.push(`[OK] ${localResponse}`, 'success');
       return;
     }
+    if (playback && normalized === 'DEMO START') {
+      throw new Error('Stop pressure playback with SIM STOP first.');
+    }
     const reset = normalized === 'RESET' || normalized === 'RESET APP';
     const disable = teamPrefix + 'SIM,DISABLE';
     const wire = reset || normalized === 'ZERO ATTITUDE' ? ''

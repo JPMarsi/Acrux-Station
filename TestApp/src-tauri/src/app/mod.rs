@@ -1,4 +1,6 @@
 pub mod container_telemetry;
+mod demo_flight;
+mod demo_runtime;
 pub mod parser;
 pub mod pocketqube_telemetry;
 pub mod protocol;
@@ -77,7 +79,7 @@ pub fn create_initial_state() -> AppState {
     }
 }
 
-pub fn setup(app: &tauri::App) {
+pub fn setup(app: &tauri::AppHandle) {
     println!("Inicializando app sin abrir serial...");
 
     let csv_directory = app
@@ -88,3 +90,8 @@ pub fn setup(app: &tauri::App) {
     fileHandler::file_path(&csv_directory.to_string_lossy());
     fileHandler::file_csv_stop_recording();
 }
+pub mod lan;
+pub mod network;
+pub mod lobby;
+#[cfg(windows)]
+pub mod wifi;

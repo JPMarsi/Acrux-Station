@@ -25,6 +25,17 @@ const helpGroups = [
     ['CAL', 'Calibrate the payload altitude reference.'],
     ['ZERO ATTITUDE', 'Set the current attitude as zero in Flight Tracking.']
   ]],
+  ['Network diagnostics', [
+    ['NET STATUS', 'List connected LAN clients and presentation delay.'],
+    ['NET STATS', 'Show reception, jitter and rendering measurements.'],
+    ['NET RESET', 'Reset measurements without clearing telemetry.'],
+    ['NET BUFFER <ms>', 'Set LAN display delay from 0 to 1000 ms. Default 0.']
+  ]],
+  ['Internal flight demo', [
+    ['DEMO START', 'Run a full synthetic flight locally and on connected LAN displays.'],
+    ['DEMO STATUS', 'Show elapsed time and flight progress.'],
+    ['DEMO STOP', 'Clear simulated telemetry and leave demo mode.']
+  ]],
   ['Simulation', [
     ['SIM ENABLE', 'Enable pressure simulation.'],
     ['SIM ACTIVATE', 'Activate pressure simulation after enabling it.'],
@@ -92,6 +103,8 @@ export function wireCommand(command) {
   const normalized = command.trim().toUpperCase().replace(/\s+/g, ' ');
   const alias = [...containerCommands, ...pocketCommands].find(([label]) => label === normalized);
   const value = alias?.[1] ?? normalized;
+  if (/^NET (STATUS|STATS|RESET|BUFFER (?:[0-9]{1,3}|1000))$/.test(value)) return value;
+  if (/^DEMO (START|STATUS|STOP)$/.test(value)) return value;
   if (value.startsWith('CMD,')) {
     if (/[\r\n]/.test(command.trim())) throw new Error('Enter one command per line.');
     return command.trim().split(',').map((part) => part.trim()).join(',');

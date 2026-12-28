@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { demoOffset } from '../services/telemetry';
   import ChartCard from './ChartCard.svelte';
   import { csvRecording } from '../stores/csvRecording';
   import { linkStatus } from '../stores/linkStatus';
@@ -15,10 +16,10 @@
   let events: { time: string; origin: string; description: string }[] = [];
   let previousPacket: number | null = null;
 
-  function altitudeByTime(history: History) {
+  function altitudeByTime(history: History, offset = 0) {
     const result = new Map<number, number>();
     history.missionTimes.forEach((time, index) => {
-      if (time !== null) result.set(time, history.altitude[index]);
+      if (time !== null) result.set(time + offset, history.altitude[index]);
     });
     return result;
   }
@@ -42,7 +43,7 @@
   }
 
   $: containerAltitude = altitudeByTime($containerTelemetryHistory);
-  $: pocketAltitude = altitudeByTime($pocketQubeTelemetryHistory);
+  $: pocketAltitude = altitudeByTime($pocketQubeTelemetryHistory, $demoOffset);
   $: times = [...new Set([...containerAltitude.keys(), ...pocketAltitude.keys()])].sort((a, b) => a - b);
   $: series = [
     { label: 'Container', values: times.map((time) => containerAltitude.get(time) ?? null), color: '#1d52aa' },

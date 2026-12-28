@@ -13,6 +13,7 @@ const TEAM_ID: u32 = 1234;
 
 #[derive(Clone, Serialize)]
 pub struct TelemetrySnapshot {
+    pub demo_offset: Option<u32>,
     pub container: ContainerTelemetry,
     pub pocketqube: PocketQubeTelemetry,
 }
@@ -36,6 +37,7 @@ pub fn get_csv_recording_status() -> CsvRecordingStatus {
 #[tauri::command]
 pub fn get_telemetry(state: State<AppState>) -> TelemetrySnapshot {
     TelemetrySnapshot {
+        demo_offset: super::demo_runtime::SESSION.lock().unwrap().offset(),
         container: state.container_telemetry.lock().unwrap().clone(),
         pocketqube: state.pocketqube_telemetry.lock().unwrap().clone(),
     }
@@ -48,6 +50,18 @@ pub fn send_custom_command(
     app: AppHandle,
 ) -> Result<String, String> {
     let clean = command.trim();
+
+    if clean.starts_with("NET ") {
+        return super::network::command(clean);
+    }
+    let mut demo = super::demo_runtime::SESSION.lock().unwrap();
+    let normalized = clean.to_ascii_uppercase();
+    if normalized.starts_with("DEMO ") {
+        return demo.command(&app, &normalized);
+    }
+    if demo.offset().is_some() {
+        return Err("DEMO active. Use DEMO STOP before serial or CSV commands.".into());
+    }
 
     if clean.is_empty() {
         return Err("The command is empty".into());
@@ -99,8 +113,17 @@ fn handle_csv_command(command: &str, app: &AppHandle) -> Result<String, String> 
 
 #[tauri::command]
 pub fn reset_app(state: State<AppState>, app: AppHandle) -> Result<TelemetrySnapshot, String> {
+    let mut demo = super::demo_runtime::SESSION.lock().unwrap();
+    demo.cancel();
     serial_service::reset_serial_session();
+    clear_snapshot(&state, &app, None)
+}
 
+pub(super) fn clear_snapshot(
+    state: &AppState,
+    app: &AppHandle,
+    demo_offset: Option<u32>,
+) -> Result<TelemetrySnapshot, String> {
     let container = super::create_default_container_telemetry();
     let pocketqube = super::create_default_pocketqube_telemetry();
     {
@@ -118,6 +141,7 @@ pub fn reset_app(state: State<AppState>, app: AppHandle) -> Result<TelemetrySnap
     let _ = app.emit("csv-recording-update", current_csv_status());
 
     let snapshot = TelemetrySnapshot {
+        demo_offset,
         container,
         pocketqube,
     };
