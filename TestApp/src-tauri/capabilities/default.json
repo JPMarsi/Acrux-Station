@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capabilities for the station windows",
-  "windows": ["container", "pocketqube", "flight"],
+  "windows": ["setup", "container", "pocketqube", "flight"],
   "permissions": [
     "core:default",
     "core:window:allow-is-fullscreen",

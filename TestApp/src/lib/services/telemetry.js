@@ -1,23 +1,27 @@
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { emit, listen } from '@tauri-apps/api/event';
+import { get, writable } from 'svelte/store';
 import { containerTelemetry, pocketQubeTelemetry } from '../stores/telemetry';
 import { containerTelemetryHistory, pocketQubeTelemetryHistory } from '../stores/telemetryHistory';
 import { csvRecording } from '../stores/csvRecording';
 import { linkStatus } from '../stores/linkStatus';
 import { commandConsole } from '../stores/commandConsole';
+import { presentation, metrics } from './telemetryNetwork';
 
-/** @type {null | (() => void)} */
-let unlistenContainer = null;
-/** @type {null | (() => void)} */
-let unlistenPocketQube = null;
-/** @type {null | (() => void)} */
-let unlistenCsvRecording = null;
-/** @type {null | (() => void)} */
-let unlistenLinkStatus = null;
-/** @type {null | (() => void)} */
-let unlistenReset = null;
-/** @type {null | (() => void)} */
-let unlistenCalibration = null;
+export const demoOffset = writable(0);
+export const lanOffline = writable(false);
+const defaults = { container: get(containerTelemetry), pocketqube: get(pocketQubeTelemetry) };
+/** @type {Array<() => void>} */
+const cleanup = [];
+
+/** @param {typeof defaults & {demo_offset?: number | null}} data */
+function applyReset(data) {
+  demoOffset.set(data.demo_offset ?? 0);
+  containerTelemetry.set(data.container);
+  pocketQubeTelemetry.set(data.pocketqube);
+  containerTelemetryHistory.reset();
+  pocketQubeTelemetryHistory.reset();
+}
 
 /** @type {Record<string, string>} */
 const calibrationMessages = {
@@ -31,71 +35,78 @@ const calibrationMessages = {
   CAL_GYRO_BUSY: '[ERROR] Gyro calibration already in progress.'
 };
 
-export async function initTelemetry() {
-  try {
-    const initialData = await invoke('get_telemetry');
-    containerTelemetry.set(initialData.container);
-    pocketQubeTelemetry.set(initialData.pocketqube);
-    const initialCsvStatus = await invoke('get_csv_recording_status');
-    csvRecording.set(initialCsvStatus);
-  } catch (error) {
-    console.error('Error loading initial telemetry:', error);
-  }
-
-  unlistenContainer = await listen('container-telemetry-update', (event) => {
-    const sample = event.payload;
-    containerTelemetry.set(sample);
-    containerTelemetryHistory.append(sample);
-  });
-
-  unlistenPocketQube = await listen('pocketqube-telemetry-update', (event) => {
-    const sample = event.payload;
-    pocketQubeTelemetry.set(sample);
-    pocketQubeTelemetryHistory.append(sample);
-  });
-
-  unlistenCsvRecording = await listen('csv-recording-update', (event) => {
-    csvRecording.set(event.payload);
-  });
-
-  unlistenLinkStatus = await listen('link-status-update', (event) => {
-    linkStatus.set(event.payload);
-  });
-  unlistenReset = await listen('telemetry-session-reset', (event) => applyReset(event.payload));
-  unlistenCalibration = await listen('pocket-calibration-update', (event) => {
-    const code = String(event.payload);
+/** @type {Record<string, (sample: any) => void>} */
+const handlers = {
+  'pocket-calibration-update': (payload) => {
+    const code = String(payload);
     if (!Object.hasOwn(calibrationMessages, code)) return;
     const message = calibrationMessages[code];
     commandConsole.push(message, message.startsWith('[ERROR]') ? 'error'
       : message.startsWith('[OK]') ? 'success' : 'idle');
-  });
+  },
+  'container-telemetry-update': (sample) => {
+    containerTelemetry.set(sample);
+    containerTelemetryHistory.append(sample);
+  },
+  'pocketqube-telemetry-update': (sample) => {
+    pocketQubeTelemetry.set(sample);
+    pocketQubeTelemetryHistory.append(sample);
+  },
+  'csv-recording-update': csvRecording.set,
+  'link-status-update': linkStatus.set,
+  'telemetry-session-reset': applyReset
+};
 
+export async function initTelemetry() {
+  const endpoint = await invoke('telemetry_endpoint');
+  if (endpoint === 'benchmark') {
+    demoOffset.set(27);
+    cleanup.push(await listen('pocketqube-telemetry-update', e => handlers[e.event](e.payload)));
+    await invoke('start_receiver');
+    return;
+  }
+  if (typeof endpoint === 'string') {
+    lanOffline.set(true);
+    const display = presentation({
+      ...handlers,
+      'zero-attitude': () => void emit('zero-attitude')
+    }, () => applyReset(defaults), lanOffline.set);
+    cleanup.push(display.destroy,
+      await listen('lan-frame', e => display.receive(e.payload)),
+      await listen('lan-disconnected', display.disconnect));
+    let last = performance.now();
+    let animation = 0, frames = 0, since = last;
+    /** @param {number} now */
+    function monitor(now) {
+      metrics.gap = Math.max(metrics.gap, Math.round(now - last));
+      frames++;
+      last = now;
+      animation = requestAnimationFrame(monitor);
+    }
+    animation = requestAnimationFrame(monitor);
+    const report = window.setInterval(() => {
+      const now = performance.now();
+      const fps = Math.round(frames * 1000 / Math.max(1, now - since));
+      frames = 0;
+      since = now;
+      void invoke('render_stats', { stats: { ...metrics, fps } });
+    }, 1000);
+    cleanup.push(() => { cancelAnimationFrame(animation); window.clearInterval(report); });
+    await invoke('start_receiver');
+    return;
+  }
+  const initialData = await invoke('get_telemetry');
+  applyReset(initialData);
+  csvRecording.set(await invoke('get_csv_recording_status'));
+  for (const [name, handle] of Object.entries(handlers)) {
+    cleanup.push(await listen(name, (event) => handle(event.payload)));
+  }
 }
 
-/** @param {{container: any, pocketqube: any}} resetData */
-function applyReset(resetData) {
-  containerTelemetry.set(resetData.container);
-  pocketQubeTelemetry.set(resetData.pocketqube);
-  containerTelemetryHistory.reset();
-  pocketQubeTelemetryHistory.reset();
-}
-
-export async function resetTelemetrySession() {
-  const resetData = await invoke('reset_app');
-  return resetData;
+export function resetTelemetrySession() {
+  return invoke('reset_app');
 }
 
 export function destroyTelemetryListener() {
-  if (unlistenContainer) unlistenContainer();
-  if (unlistenPocketQube) unlistenPocketQube();
-  if (unlistenCsvRecording) unlistenCsvRecording();
-  if (unlistenLinkStatus) unlistenLinkStatus();
-  if (unlistenReset) unlistenReset();
-  if (unlistenCalibration) unlistenCalibration();
-  unlistenContainer = null;
-  unlistenPocketQube = null;
-  unlistenCsvRecording = null;
-  unlistenLinkStatus = null;
-  unlistenReset = null;
-  unlistenCalibration = null;
+  for (const stop of cleanup.splice(0)) stop();
 }

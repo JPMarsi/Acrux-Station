@@ -3,6 +3,7 @@
   import { onMount, onDestroy } from 'svelte';
   import { getCurrentWindow } from '@tauri-apps/api/window';
 
+  import StationSetup from './StationSetup.svelte';
   import ContainerDashboard from './ContainerDashboard.svelte';
   import PocketQubeDashboard from './PocketQubeDashboard.svelte';
   import FlightDashboard from './FlightDashboard.svelte';
@@ -43,7 +44,7 @@
       demo = params.get('demo') === '1';
       return;
     }
-    await initTelemetry();
+    if (payloadView !== 'setup') await initTelemetry();
   });
 
   onDestroy(() => {
@@ -53,7 +54,9 @@
 
 <svelte:window on:keydown|capture={handleFullscreenKey} />
 
-{#if payloadView === 'pocketqube'}
+{#if payloadView === 'setup'}
+  <StationSetup />
+{:else if payloadView === 'pocketqube'}
   <PocketQubeDashboard />
 {:else if payloadView === 'flight'}
   <FlightDashboard {demo} />
@@ -61,6 +64,6 @@
   <ContainerDashboard />
 {/if}
 
-{#if payloadView}
+{#if payloadView && payloadView !== 'setup'}
   <MissionManual />
 {/if}

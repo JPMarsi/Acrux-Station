@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scheduleChart, cancelChart } from '../services/telemetryNetwork';
   import { onMount, onDestroy } from 'svelte';
   import {
     Chart,
@@ -65,8 +66,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        // Render extra backing pixels on standard-density displays without changing label styling.
-        devicePixelRatio: Math.max(2, window.devicePixelRatio || 1),
+        devicePixelRatio: Math.min(2, window.devicePixelRatio || 1),
         animation: false,
         interaction: {
           intersect: false,
@@ -132,16 +132,23 @@
     chart = new Chart(canvas, buildConfig());
   });
 
-  $: if (chart) {
-    chart.data.labels = labels;
-    chart.data.datasets = datasets;
-    chart.update('none');
+  function draw() {
+    const target = chart;
+    if (!target) return;
+    target.data.labels = labels;
+    // Keep Chart.js controllers when only the samples change.
+    const previous = target.data.datasets;
+    if (previous.length !== datasets.length) target.data.datasets = datasets;
+    else datasets.forEach((dataset, index) => Object.assign(previous[index], dataset));
+    target.update('none');
   }
 
+  $: if (chart && labels && datasets) scheduleChart(draw);
   $: latest = values[values.length - 1];
   $: lastValue = typeof latest === 'number' && Number.isFinite(latest) ? latest.toFixed(2) + unit : '--';
 
   onDestroy(() => {
+    cancelChart(draw);
     if (chart) {
       chart.destroy();
       chart = null;

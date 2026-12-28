@@ -3,6 +3,7 @@
   import { listen } from '@tauri-apps/api/event';
   import { base } from '$app/paths';
   import { containerTelemetry, pocketQubeTelemetry } from '../stores/telemetry';
+  import { demoOffset } from '../services/telemetry';
   import StationToolbar from './StationToolbar.svelte';
   import FlightSummary from './FlightSummary.svelte';
   import AttitudePanel from './AttitudePanel.svelte';
@@ -14,6 +15,7 @@
 
   type Sample = {
     packet_count: number;
+    mission_time?: string;
     rot_rate_x: number | null;
     rot_rate_y: number | null;
     rot_rate_z: number | null;
@@ -22,6 +24,7 @@
     gnss_sats: number | null;
   };
 
+  let lastDemoTime: number | null = null;
   let rotation = identity;
   let rates = [0, 0, 0];
   let sampleAt: number | null = null;
@@ -51,6 +54,7 @@
     const empty = sample.packet_count === 0 && !point && nextRates.every((rate) => rate === 0);
     if (empty || (packet !== null && sample.packet_count < packet)) {
       rotation = identity;
+      lastDemoTime = null;
       sampleAt = null;
       packet = null;
       position = null;
@@ -62,7 +66,12 @@
     }
     if (sample.packet_count === packet) return;
 
-    rotation = orientationAt(now);
+    // Replay batches arrive together. Use the payload clock for demo integration.
+    const demoTime = $demoOffset ? Number(sample.mission_time) : null;
+    rotation = demoTime !== null && lastDemoTime !== null && !zeroedWhileStale
+      ? integrateRotation(rotation, rates, Math.max(0, demoTime - lastDemoTime) * 1000)
+      : orientationAt(now);
+    lastDemoTime = demoTime;
     zeroedWhileStale = false;
     rates = nextRates;
     sampleAt = now;
@@ -102,6 +111,7 @@
       unsubscribe = pocketQubeTelemetry.subscribe(receive);
       void listen('zero-attitude', () => {
         rotation = identity;
+        lastDemoTime = null;
         zeroedWhileStale = stale;
         if (sampleAt !== null && !stale) sampleAt = performance.now();
       }).then((stop) => {
@@ -126,14 +136,19 @@
     };
   });
 
+  $: landed = $demoOffset && $pocketQubeTelemetry.packet_count > 0 && $pocketQubeTelemetry.altitude === 0;
+  $: flightClock = $demoOffset && $pocketQubeTelemetry.packet_count > 0
+    ? ($demoOffset + Number($pocketQubeTelemetry.mission_time)).toFixed(3)
+    : $containerTelemetry.mission_time;
   $: gyroStatus = packet === null ? 'Waiting for telemetry'
+    : landed ? 'PocketQube landed'
     : stale ? 'Attitude frozen · telemetry stale' : 'Relative to initial reference';
   $: gpsStatus = !position ? 'Waiting for a GNSS fix'
     : !hasFix || stale ? 'Last known position' : 'GNSS fix received';
 </script>
 
 <main class="flight container-redesign">
-  <StationToolbar title="Flight Tracking" missionTime={$containerTelemetry.mission_time} />
+  <StationToolbar title="Flight Tracking" missionTime={flightClock} />
   <AttitudePanel title="PocketQube Attitude" status={gyroStatus} rotation={displayRotation} zUp />
   <AttitudePanel title="Container Attitude" status="No attitude telemetry" cylindrical />
 
