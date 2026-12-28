@@ -161,34 +161,64 @@ pub fn official_flight_file_name(team: u32, payload_suffix: char) -> String {
     format!("Flight_{}{}.csv", team, payload_suffix)
 }
 
-fn create_official_flight_file(id: u32, team: u32, suffix: char) -> Result<String, String> {
-    let name = official_flight_file_name(team, suffix);
-    let base = BASE_PATH.lock().map_err(|e| e.to_string())?;
-    let full = PathBuf::from(base.as_str()).join(name);
-
-    fs::write(&full, "").map_err(|e| format!("Could not create {}: {}", full.display(), e))?;
-    TELEMETRY_FILES
-        .lock()
-        .map_err(|e| e.to_string())?
-        .insert(id, full.to_string_lossy().to_string());
-
-    Ok(full.to_string_lossy().to_string())
+#[derive(Clone, Copy)]
+pub enum RecordingKind {
+    Mission,
+    Test,
 }
 
-/// Inicia una mision creando simultaneamente los dos CSV oficiales 2027.
-pub fn file_csv_start_official_flight_recording(team: u32) -> Result<(String, String), String> {
-    if file_csv_is_recording() {
+impl RecordingKind {
+    fn folder_prefix(self) -> &'static str {
+        match self {
+            Self::Mission => "Mission",
+            Self::Test => "Test",
+        }
+    }
+}
+
+/// Creates one directory per run so the official filenames can be reused safely.
+pub fn file_csv_start_official_flight_recording(team: u32, kind: RecordingKind) -> Result<(String, String), String> {
+    let mut active = TELEMETRY_RECORDING_ACTIVE.lock().map_err(|e| e.to_string())?;
+    if *active {
         return Err("CSV recording is already active. Stop it before starting another recording.".into());
     }
 
-    let container = create_official_flight_file(CONTAINER_FILE_ID, team, 'C')?;
-    let pocketqube = create_official_flight_file(POCKETQUBE_FILE_ID, team, 'P')?;
+    let base = PathBuf::from(BASE_PATH.lock().map_err(|e| e.to_string())?.as_str());
+    let stamp = timestamp();
+    let prefix = kind.folder_prefix();
+    let mut sequence = 1;
+    let directory = loop {
+        let name = if sequence == 1 {
+            format!("{prefix}_{stamp}")
+        } else {
+            format!("{prefix}_{stamp}_{sequence}")
+        };
+        let directory = base.join(name);
+        match fs::create_dir(&directory) {
+            Ok(()) => break directory,
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => sequence += 1,
+            Err(error) => return Err(format!("Could not create {}: {error}", directory.display())),
+        }
+    };
 
-    file_csv_writeHeader_telemetry(CONTAINER_FILE_ID, CONTAINER_HEADER);
-    file_csv_writeHeader_telemetry(POCKETQUBE_FILE_ID, POCKETQUBE_HEADER);
-    *TELEMETRY_RECORDING_ACTIVE
-        .lock()
-        .map_err(|e| e.to_string())? = true;
+    let container = directory.join(official_flight_file_name(team, 'C'));
+    let pocketqube = directory.join(official_flight_file_name(team, 'P'));
+    let mut files = TELEMETRY_FILES.lock().map_err(|e| e.to_string())?;
+    let write_header = |path: &std::path::Path, header: &str| {
+        fs::OpenOptions::new().write(true).create_new(true).open(path)?
+            .write_all(format!("{header}\r\n").as_bytes())
+    };
+    if let Err(error) = write_header(&container, CONTAINER_HEADER)
+        .and_then(|_| write_header(&pocketqube, POCKETQUBE_HEADER))
+    {
+        return Err(format!("Could not initialize CSVs in {}: {error}", directory.display()));
+    }
+
+    let container = container.to_string_lossy().into_owned();
+    let pocketqube = pocketqube.to_string_lossy().into_owned();
+    files.insert(CONTAINER_FILE_ID, container.clone());
+    files.insert(POCKETQUBE_FILE_ID, pocketqube.clone());
+    *active = true;
 
     Ok((container, pocketqube))
 }
@@ -257,7 +287,8 @@ pub fn file_csv_writeLine_telemetry(id: u32, line: &str) {
 }
 
 pub fn file_csv_writeLine_telemetry_if_recording(id: u32, line: &str) {
-    if file_csv_is_recording() {
+    let active = TELEMETRY_RECORDING_ACTIVE.lock().unwrap();
+    if *active {
         file_csv_writeLine_telemetry(id, line);
     }
 }
@@ -390,5 +421,27 @@ mod tests {
         assert_eq!(official_flight_file_name(4093, 'P'), "Flight_4093P.csv");
         assert_eq!(CONTAINER_HEADER.split(',').count(), 13);
         assert_eq!(POCKETQUBE_HEADER.split(',').count(), 30);
+    }
+
+    #[test]
+    fn official_recordings_keep_previous_pairs() {
+        setup();
+        let (first_container, first_pocket) = file_csv_start_official_flight_recording(4093, RecordingKind::Mission).unwrap();
+        file_csv_writeLine_telemetry_if_recording(CONTAINER_FILE_ID, "first container");
+        file_csv_writeLine_telemetry_if_recording(POCKETQUBE_FILE_ID, "first pocket");
+        assert!(file_csv_start_official_flight_recording(4093, RecordingKind::Mission).is_err());
+        file_csv_stop_recording();
+
+        let (next_container, next_pocket) = file_csv_start_official_flight_recording(4093, RecordingKind::Test).unwrap();
+        file_csv_stop_recording();
+        assert!(Path::new(&first_container).parent().unwrap().file_name().unwrap().to_string_lossy().starts_with("Mission_"));
+        assert!(Path::new(&next_container).parent().unwrap().file_name().unwrap().to_string_lossy().starts_with("Test_"));
+        assert_ne!(first_container, next_container);
+        assert_ne!(first_pocket, next_pocket);
+        assert!(fs::read_to_string(first_container).unwrap().ends_with("first container\r\n"));
+        assert!(fs::read_to_string(first_pocket).unwrap().ends_with("first pocket\r\n"));
+        assert_eq!(fs::read_to_string(next_container).unwrap().trim_end(), CONTAINER_HEADER);
+        assert_eq!(fs::read_to_string(next_pocket).unwrap().trim_end(), POCKETQUBE_HEADER);
+        cleanup();
     }
 }

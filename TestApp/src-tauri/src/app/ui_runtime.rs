@@ -90,9 +90,14 @@ fn handle_csv_command(command: &str, app: &AppHandle) -> Result<String, String> 
     let parts: Vec<&str> = normalized.split_whitespace().collect();
 
     match parts.as_slice() {
-        ["CSV", "START"] | ["CSV", "START", "MISSION"] | ["CSV", "START", "FLIGHT"] => {
+        ["CSV", "START"] | ["CSV", "START", "MISSION" | "FLIGHT" | "TEST"] => {
+            let kind = if parts.last() == Some(&"TEST") {
+                fileHandler::RecordingKind::Test
+            } else {
+                fileHandler::RecordingKind::Mission
+            };
             let (container, pocketqube) =
-                fileHandler::file_csv_start_official_flight_recording(TEAM_ID)?;
+                fileHandler::file_csv_start_official_flight_recording(TEAM_ID, kind)?;
             let _ = app.emit("csv-recording-update", current_csv_status());
             Ok(format!(
                 "Flight CSV recording started: Container={} | PocketQube={}",
@@ -104,7 +109,7 @@ fn handle_csv_command(command: &str, app: &AppHandle) -> Result<String, String> 
             let _ = app.emit("csv-recording-update", current_csv_status());
             Ok("CSV recording stopped".into())
         }
-        _ => Err("Invalid CSV command. Use CSV START o CSV STOP".into()),
+        _ => Err("Invalid CSV command. Use CSV START MISSION, CSV START TEST, or CSV STOP".into()),
     }
 }
 

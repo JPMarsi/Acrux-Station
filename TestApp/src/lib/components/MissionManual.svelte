@@ -1,38 +1,26 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { manualOpen } from '../stores/manual';
-  import { teamId } from '../services/commandCatalog';
+  import { helpGroups, teamId } from '../services/commandCatalog';
 
   let dialog: HTMLDialogElement;
   let content: HTMLElement;
   let checked = new Set<string>();
 
   const phases = [
-    { id: 'prepare', title: 'Prepare the station', items: [
-      ['Preserve the previous flight logs', 'If you need the existing CSVs, export them before starting another recording. Starting a new recording can replace the station copies.'],
-      ['Connect the ESP-NOW receiver and insert the designated USB drive', 'Close Arduino Serial Monitor, Serial Plotter and any other ACRUX version using the COM port.'],
-      ['Confirm the assignment with the team', `ACRUX is configured for team ${teamId}. Check the receiver baud rate, launch round and who will operate the station and hand over the USB drive.`]
+    { id: 'general', title: 'General use', items: [
+      ['Select the receiver in ACRUX', 'With the equipment ready, type `PORTS` and choose the receiver with `PORT COM13` using its actual port.'],
+      ['Start telemetry', 'Use START TELEMETRY in Commands CTR for the Container. Use TELEMETRY ON in Commands PQ when the PocketQube is powered and ready. Confirm that packet counters and charts update.'],
+      ['Check the sensors', 'Keep the PocketQube still for `CAL GYRO`. Use `CAL POCKET` to zero its barometric altitude at the test site. Verify latitude and longitude after the GNSS gets a fix.'],
+      ['Record the run', 'Use `CSV START MISSION` for a mission or `CSV START TEST` for a bench run. Each command creates two CSVs in a new dated folder. Use `CSV STOP` when the run ends. Start again whenever you need a separate recording.'],
+      ['Export the CSV files', `Select the drive with \`USB E:\` using its actual letter. Type \`SEND\` and a space, then use the arrow keys to choose \`Flight_${teamId}C.csv\` and \`Flight_${teamId}P.csv\` from the same run. Send each file and check the run folder on the drive.`]
     ] },
-    { id: 'connect', title: 'Connect and verify telemetry', items: [
-      ['Type `PORTS`, then select the receiver with `PORT <COM>`', 'For example, type `PORT COM13`. Use the baud rate configured on the receiver. The bench simulator uses 115200 baud.'],
-      ['Wait for Container power-up, then start telemetry', 'Use START TELEMETRY in Commands CTR. Verify that the Container packet counter and graphs update. The PocketQube should remain off until release in flight.'],
-      ['Check live data on all three windows', 'Use Alt+Tab to switch windows. Container telemetry and plots should be updating. Flight Tracking will show the PocketQube position only after a GNSS fix.']
-    ] },
-    { id: 'preflight', title: 'Record and complete preflight checks', items: [
-      ['Start the flight recording with `CSV START`', 'The CSV button in Commands CTR does the same. Look for REC and confirm that the terminal reports both filenames.'],
-      ['Calibrate the Container when the judge requests it', 'Press CAL ALTITUDE. Confirm the payload response in CMD_ECHO and verify that Container altitude settles near zero.'],
-      ['Verify the Container ARM procedure with the flight firmware', 'When requested by the judge, use the ARM command agreed by the flight software team and confirm the onboard response. This build has no dedicated ARM button.']
-    ] },
-    { id: 'flight', title: 'Monitor the flight', items: [
-      ['Watch the Container flight states', 'Watch for LAUNCH_PAD, ASCENT, APOGEE and PQ_RELEASE. Confirm PocketQube release on descent near 90% of peak altitude.'],
-      ['Confirm PocketQube telemetry and solar deployment', 'Expect PocketQube packets at 4 Hz after power-up. Around five seconds after release, check solar deployment and voltage, and expect the Container to switch from 4 Hz to 1 Hz.'],
-      ['Perform the requested PocketQube commands', 'Use MEC BOOM when directed. After 30 seconds of PocketQube flight, use MEC CAMERA +90 or MEC CAMERA -90 in the direction given by the judge. Check CMD_ECHO and the observed mechanism response.']
-    ] },
-    { id: 'finish', title: 'Close out and hand over the CSVs', items: [
-      ['Finish recording after telemetry ends', 'Use `CSV STOP`, then END TELEMETRY. Use `SEND` without an argument to see the available station CSVs.'],
-      ['Select the judge’s USB drive', 'Type `USB` if only one removable drive is connected, or specify the drive with a command such as `USB E:`. Check the destination in the terminal.'],
-      ['Copy both flight files', `Run \`SEND Flight_${teamId}C.csv\` and \`SEND Flight_${teamId}P.csv\`. The app reports the destination of each copy.`],
-      ['Verify the drive and turn it in', 'Verify both CSVs on the USB drive, then safely eject it and deliver it to the CSV judge. Keep the station logs for the post-flight review.']
+    { id: 'filters', title: 'Filter comparison', items: [
+      ['Prepare the comparison in ACRUX', 'Start PocketQube telemetry and check that pressure is updating. Use the same pressure profile with SIM FILE for both runs.'],
+      ['Record without a filter', 'Send `FILTER BARO REMOVE` and `FILTER APPLY`. Use `CSV START TEST`, then `SIM FILE`. When playback completes, use `CSV STOP` and `SIM STOP`. Note the run folder.'],
+      ['Record with a filter', 'Send `FILTER BARO IIRQ SET FIX 2 5`, then `FILTER APPLY`. Use `CSV START TEST` again and replay the same file. When done, use `CSV STOP` and `SIM STOP`. Note the second run folder.'],
+      ['Compare the PocketQube CSVs', 'Export the PocketQube CSV from each run. Plot PRESSURE against elapsed time and align the start of each playback. Compare how much the pressure varies and how quickly it responds.'],
+      ['Restore the test settings', 'Use `FILTER BARO REMOVE` and `FILTER APPLY` if the PocketQube should return to unfiltered pressure.']
     ] }
   ];
   const total = phases.reduce((sum, phase) => sum + phase.items.length, 0);
@@ -65,7 +53,7 @@
   <header class="mission-manual-header">
     <div>
       <p>ACRUX NOVA · CanSat 2027</p>
-      <h2 id="mission-manual-title">Mission Operations Checklist</h2>
+      <h2 id="mission-manual-title">ACRUX User Manual</h2>
     </div>
     <form method="dialog">
       <button type="submit" aria-label="Close manual">×</button>
@@ -77,11 +65,11 @@
     <progress id="mission-progress" value={checked.size} max={total}></progress>
   </div>
 
-  <nav class="manual-nav" aria-label="Mission phases">
+  <nav class="manual-nav" aria-label="Manual sections">
     {#each phases as phase, index}
       <button type="button" on:click={() => goTo(phase.id)}>{index + 1}. {phase.title}</button>
     {/each}
-    <button type="button" on:click={() => goTo('support')}>Simulation & terminal</button>
+    <button type="button" on:click={() => goTo('commands')}>3. Command reference</button>
   </nav>
 
   <div class="manual-scroll" bind:this={content}>
@@ -111,18 +99,24 @@
         </ul>
       </section>
     {/each}
-    <section class="mission-phase manual-support" aria-labelledby="manual-phase-support">
-      <h3 id="manual-phase-support" tabindex="-1">Simulation & terminal</h3>
-      <ul>
-        <li><div><strong>Pressure profile</strong><p>For an authorized bench or contingency run, use <code>SIM FILE</code> and select the pressure profile. The app sends one sample in Pa per second. Use <code>SIM STOP</code> to cancel playback and return to flight mode.</p></div></li>
-        <li><div><strong>Command help</strong><p>Use <code>HELP</code> for the list and <code>HELP SEND</code> for details. In <code>PORT</code>, <code>USB</code> and <code>SEND</code>, press Space and use Up or Down to navigate, Tab to fill, or Enter to run the selection.</p></div></li>
-        <li><div><strong>Command confirmation</strong><p>A sent message confirms the station wrote to serial. Check <code>CMD_ECHO</code> or the payload’s state to confirm execution. If the port is busy, close other programs using it and recheck the COM port and baud rate.</p></div></li>
-      </ul>
+    <section class="mission-phase command-reference" aria-labelledby="manual-phase-commands">
+      <h3 id="manual-phase-commands" tabindex="-1">3. Command reference</h3>
+      {#each helpGroups as [heading, commands]}
+        <h4>{heading}</h4>
+        <dl>
+          {#each commands as [syntax, description]}
+            <div>
+              <dt><code>{syntax}</code></dt>
+              <dd>{description}</dd>
+            </div>
+          {/each}
+        </dl>
+      {/each}
     </section>
   </div>
 
   <footer class="mission-manual-footer">
-    <span>Ground station checklist · Mission Guide 2027, rev. 1.2e</span>
+    <span>Ground station · Team {teamId}</span>
     <button type="button" disabled={!checked.size} on:click={() => checked = new Set()}>Clear checks</button>
   </footer>
 </dialog>
@@ -183,10 +177,22 @@
   .mission-phase li + li { border-top: 1px solid #dce6f0; }
   .mission-phase li.complete { background: #eef7f1; }
   .mission-phase input { height: 18px; width: 18px; margin-top: 2px; accent-color: #086634; }
-  .mission-phase label, .mission-phase strong { font-size: .99rem; font-weight: 700; }
+  .mission-phase label { font-size: .99rem; font-weight: 700; }
   .mission-phase label { cursor: pointer; }
   .mission-phase p { margin-top: 3px; color: #354b63; font-size: .91rem; line-height: 1.42; }
   .mission-phase code { color: #14365e; background: #edf3fa; padding: 1px 3px; border-radius: 3px; font-family: var(--font-mono); font-weight: 700; overflow-wrap: anywhere; }
-  .manual-support li { display: block; }
+  .command-reference h4 { padding: 8px 11px; background: #eaf1f8; }
+  .command-reference dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+    gap: 6px 12px;
+    border-top: 1px solid #dce6f0;
+    padding: 7px 11px;
+    font-size: .91rem;
+  }
+  .command-reference dd { margin: 0; color: #354b63; }
+  @media (max-width: 540px) {
+    .command-reference dl > div { grid-template-columns: 1fr; }
+  }
   .mission-manual-footer { border-top: 1px solid var(--manual-line); font-size: .8rem; background: #eaf1f8; }
 </style>

@@ -23,6 +23,8 @@ constexpr size_t kCommandCapacity = ESP_NOW_MAX_DATA_LEN;
 struct RadioPacket {
   const Payload *source;
   size_t length;
+  bool hasRssi;
+  int8_t rssi;
   char data[kRadioCapacity + 1];
 };
 
@@ -69,6 +71,8 @@ void receivePacket(const esp_now_recv_info_t *info, const uint8_t *data, int len
   static RadioPacket packet;
   packet.source = source;
   packet.length = length;
+  packet.hasRssi = info->rx_ctrl != nullptr;
+  packet.rssi = packet.hasRssi ? info->rx_ctrl->rssi : 0;
   memcpy(packet.data, data, length);
   xQueueSend(radioQueue, &packet, 0);
 }
@@ -110,7 +114,8 @@ void forwardTelemetry(RadioPacket &packet) {
     return;
   }
   Serial.print(packet.data);
-  Serial.println(",,telemetry");
+  if (packet.hasRssi) Serial.printf(",,telemetry,RSSI=%d\n", packet.rssi);
+  else Serial.println(",,telemetry");
 }
 
 void sendCommand(const Payload &payload, const char *command) {

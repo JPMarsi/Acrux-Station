@@ -18,7 +18,7 @@ export const pocketCommands = [
 ];
 
 /** @type {[string, [string, string][]][]} */
-const helpGroups = [
+export const helpGroups = [
   ['Telemetry and calibration', [
     ['CX ON', 'Start telemetry for both payloads.'],
     ['CX OFF', 'Stop telemetry for both payloads.'],
@@ -70,11 +70,15 @@ const helpGroups = [
     ['PORT <COM>', 'Select the ESP-NOW serial port. Press Space, then use Up or Down to select a port.'],
     ['USB', 'Select the only removable drive, or list all drives if several are connected.'],
     ['USB <drive>', 'Select a removable drive. Press Space, then use Up or Down to select a drive letter.'],
-    ['SEND <filename.csv>', 'Copy a named CSV to the selected USB drive. Press Space, then use Up or Down to select a file.'],
-    ['CSV START', 'Start recording both payloads.'],
+    ['SEND', 'List the station CSV files available to export.'],
+    ['SEND <filename.csv>', 'Copy a selected run CSV to the USB drive. Press Space, then use Up or Down to select a file.'],
+    ['CSV START', 'Start a mission recording. The CSV button does the same.'],
+    ['CSV START MISSION', 'Record both payloads in a dated Mission folder.'],
+    ['CSV START TEST', 'Record both payloads in a dated Test folder.'],
     ['CSV STOP', 'Stop recording both payloads.'],
     ['RESET', 'Close the serial port, stop recording, and clear live data.'],
     [rawCommandSyntax, 'Send a raw protocol command.'],
+    ['HELP', 'List the terminal commands.'],
     ['HELP <command>', 'Show the syntax and a short description of a command.']
   ]],
   ['Test firmware', [
@@ -99,7 +103,7 @@ export function commandHelp(topic = '') {
     : canonical.startsWith('CMD,') ? rawCommandSyntax
     : /^ST \d{2}:\d{2}:\d{2}$/.test(canonical) ? 'ST HH:MM:SS'
     : /^SIMP \d/.test(canonical) ? 'SIMP'
-    : /^CSV START (?:MISSION|FLIGHT)$/.test(canonical) ? 'CSV START'
+    : /^CSV START FLIGHT$/.test(canonical) ? 'CSV START'
     : canonical;
   const entries = helpGroups.flatMap(([, commands]) => commands);
   const matches = entries.filter(([syntax]) => {
@@ -146,7 +150,7 @@ export function wireCommand(command) {
   if (/^(?:CX (?:ON|OFF)|CAL|SIM (?:ENABLE|ACTIVATE|DISABLE)|MEC (?:SOLAR_[12] DEPLOY|BOOM DEPLOY|CAMERA (?:ON|OFF)|CAMERA_ROTATE -?90)|TEST (?:GNSS (?:ON|OFF)|DROP))$/.test(value)) {
     return teamPrefix + value.replaceAll(' ', ',');
   }
-  if (/^CSV (?:START(?: MISSION| FLIGHT)?|STOP)$/.test(value)) return value;
+  if (/^CSV (?:START(?: MISSION| FLIGHT| TEST)?|STOP)$/.test(value)) return value;
   throw new Error('Unknown command. Type HELP to list available commands.');
 }
 

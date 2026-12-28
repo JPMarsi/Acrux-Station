@@ -48,6 +48,19 @@ pub fn list_flight_csv_files(app: AppHandle) -> Result<Vec<String>, String> {
     {
         let entry =
             entry.map_err(|error| format!("Could not read a CSV directory entry: {error}"))?;
+        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            let folder = entry.file_name();
+            if let Some(run) = folder.to_str().filter(|name| is_run_name(name)) {
+                for file in fs::read_dir(entry.path()).map_err(|error| error.to_string())? {
+                    let file = file.map_err(|error| error.to_string())?;
+                    if file.file_type().is_ok_and(|kind| kind.is_file()) {
+                        if let Some(name) = file.file_name().to_str().filter(|name| is_csv_name(name)) {
+                            names.push(format!("{run}/{name}"));
+                        }
+                    }
+                }
+            }
+        }
         if entry.file_type().is_ok_and(|kind| kind.is_file()) {
             if let Some(name) = entry.file_name().to_str().filter(|name| is_csv_name(name)) {
                 names.push(name.to_owned());
@@ -56,6 +69,12 @@ pub fn list_flight_csv_files(app: AppHandle) -> Result<Vec<String>, String> {
     }
     names.sort_unstable();
     Ok(names)
+}
+
+fn is_run_name(name: &str) -> bool {
+    ["Run_", "Mission_", "Test_"].iter().find_map(|prefix| name.strip_prefix(*prefix)).is_some_and(|stamp| {
+        !stamp.is_empty() && stamp.bytes().all(|byte| byte.is_ascii_digit() || byte == b'_')
+    })
 }
 
 fn is_csv_name(name: &str) -> bool {
@@ -100,18 +119,38 @@ pub async fn export_flight_csv(
     filename: String,
     drive: String,
 ) -> Result<String, String> {
-    if !is_csv_name(&filename) {
-        return Err("Enter a CSV filename from the station's CSV directory.".into());
-    }
+    let (run, name) = match filename.split_once('/') {
+        Some((run, name)) if is_run_name(run) && is_csv_name(name) => (Some(run), name),
+        None if is_csv_name(&filename) => (None, filename.as_str()),
+        _ => return Err("Choose a CSV from the list shown by SEND.".into()),
+    };
     if !list_usb_drives().contains(&drive) {
         return Err("The selected USB drive is unavailable. Use USB to select it again.".into());
     }
-    let source = csv_directory(&app)?.join(&filename);
+    let mut source_directory = csv_directory(&app)?;
+    let mut destination_directory = PathBuf::from(format!("{drive}\\"));
+    if let Some(run) = run {
+        source_directory.push(run);
+        if !fs::symlink_metadata(&source_directory).is_ok_and(|metadata| metadata.is_dir()) {
+            return Err("Recording folder not found. Use SEND to list available files.".into());
+        }
+        destination_directory.push(run);
+    }
+    let source = source_directory.join(name);
     if !fs::symlink_metadata(&source).is_ok_and(|metadata| metadata.is_file()) {
         return Err("CSV file not found. Use SEND and press Space to list available files.".into());
     }
-    let destination = PathBuf::from(format!("{drive}\\")).join(filename);
+    let destination = destination_directory.join(name);
+    let run_folder = run.is_some();
     tauri::async_runtime::spawn_blocking(move || {
+        if run_folder {
+            match fs::create_dir(&destination_directory) {
+                Ok(()) => {}
+                Err(error) if error.kind() == ErrorKind::AlreadyExists
+                    && fs::symlink_metadata(&destination_directory).is_ok_and(|metadata| metadata.is_dir()) => {}
+                Err(error) => return Err(format!("Could not create the USB recording folder: {error}")),
+            }
+        }
         copy_csv(&source, &destination)?;
         Ok(destination.display().to_string())
     })
