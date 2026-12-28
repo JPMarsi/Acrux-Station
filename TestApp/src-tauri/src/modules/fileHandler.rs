@@ -2,7 +2,6 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 // =========================
 // VARIABLES GLOBALES
@@ -319,13 +318,35 @@ mod tests {
     use std::collections::HashMap;
     use std::path::Path;
 
-    fn setup() {
-        let test_dir = "./test_data";
-        file_path(test_dir);
+    // The recorder uses process-wide state. Keep it exclusive until each
+    // test has finished reading its files, even under a parallel test runner.
+    static RECORDER: Mutex<()> = Mutex::new(());
+
+    struct TestRecording {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        directory: PathBuf,
+        previous: String,
     }
 
-    fn cleanup() {
-        std::fs::remove_dir_all("./test_data").ok();
+    impl Drop for TestRecording {
+        fn drop(&mut self) {
+            file_csv_stop_recording();
+            TELEMETRY_FILES.lock().unwrap().clear();
+            *BASE_PATH.lock().unwrap() = self.previous.clone();
+            fs::remove_dir_all(&self.directory).ok();
+        }
+    }
+
+    fn setup() -> TestRecording {
+        let lock = RECORDER.lock().unwrap_or_else(|err| err.into_inner());
+        let previous = BASE_PATH.lock().unwrap().clone();
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let directory = std::env::temp_dir()
+            .join(format!("acrux-csv-{}-{nonce}", std::process::id()));
+        fs::create_dir(&directory).unwrap();
+        file_path(directory.to_str().unwrap());
+        TestRecording { _lock: lock, directory, previous }
     }
 
     #[test]
@@ -367,29 +388,27 @@ mod tests {
 
     #[test]
     fn test_file_create() {
-        setup();
+        let _recording = setup();
 
         let file = file_csv_create("test.csv");
 
         assert!(Path::new(&file).exists());
 
-        cleanup();
     }
 
     #[test]
     fn test_create_telemetry_file() {
-        setup();
+        let _recording = setup();
 
         let file = file_csv_create_telemetry(1, 2);
 
         assert!(Path::new(&file).exists());
 
-        cleanup();
     }
 
     #[test]
     fn test_write_and_read() {
-        setup();
+        let _recording = setup();
 
         let id = 10;
 
@@ -404,7 +423,6 @@ mod tests {
         assert_eq!(line0, "A,B,C");
         assert_eq!(line1, "1,2,3");
 
-        cleanup();
     }
 
     #[test]
@@ -425,7 +443,7 @@ mod tests {
 
     #[test]
     fn official_recordings_keep_previous_pairs() {
-        setup();
+        let _recording = setup();
         let (first_container, first_pocket) = file_csv_start_official_flight_recording(4093, RecordingKind::Mission).unwrap();
         file_csv_writeLine_telemetry_if_recording(CONTAINER_FILE_ID, "first container");
         file_csv_writeLine_telemetry_if_recording(POCKETQUBE_FILE_ID, "first pocket");
@@ -442,6 +460,5 @@ mod tests {
         assert!(fs::read_to_string(first_pocket).unwrap().ends_with("first pocket\r\n"));
         assert_eq!(fs::read_to_string(next_container).unwrap().trim_end(), CONTAINER_HEADER);
         assert_eq!(fs::read_to_string(next_pocket).unwrap().trim_end(), POCKETQUBE_HEADER);
-        cleanup();
     }
 }
