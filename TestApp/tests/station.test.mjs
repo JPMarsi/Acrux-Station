@@ -12,7 +12,7 @@ test('pressure file, sequence and 1 Hz playback without hardware', async () => {
     commands.push(command);
     if (command.includes('SIMP')) times.push(performance.now());
   }, new AbortController().signal);
-  assert.deepEqual(commands, ['SIM,ENABLE','SIM,ACTIVATE','SIMP,101325','SIMP,99000','SIMP,98000'].map(c => 'CMD,4093,' + c));
+  assert.deepEqual(commands, ['SIM,ENABLE','SIM,ACTIVATE','SIMP,101325','SIMP,99000','SIMP,98000'].map(c => 'CMD,4039,' + c));
   const intervals = times.slice(1).map((t,i) => Math.round(t-times[i]));
   console.log('SIMP intervals (ms)', intervals);
   assert.ok(intervals.every(dt => dt >= 950 && dt < 1250));
@@ -90,10 +90,10 @@ test('demo terminal commands stay local and separate from SIM', async () => {
     assert.equal(wireCommand('demo  ' + action), 'DEMO ' + action.toUpperCase());
   }
   assert.match(commandHelp('DEMO'), /DEMO START/);
-  assert.equal(wireCommand('SIM ENABLE'), 'CMD,4093,SIM,ENABLE');
-  assert.equal(wireCommand('SIM ACTIVATE'), 'CMD,4093,SIM,ACTIVATE');
-  assert.equal(wireCommand('SIMP 101325'), 'CMD,4093,SIMP,101325');
-  assert.equal(wireCommand('SIM DISABLE'), 'CMD,4093,SIM,DISABLE');
+  assert.equal(wireCommand('SIM ENABLE'), 'CMD,4039,SIM,ENABLE');
+  assert.equal(wireCommand('SIM ACTIVATE'), 'CMD,4039,SIM,ACTIVATE');
+  assert.equal(wireCommand('SIMP 101325'), 'CMD,4039,SIMP,101325');
+  assert.equal(wireCommand('SIM DISABLE'), 'CMD,4039,SIM,DISABLE');
 });
 
 test('NET commands remain local and limit the delay to one second', async () => {
@@ -104,12 +104,12 @@ test('NET commands remain local and limit the delay to one second', async () => 
   for (const arg of ['-1', '1001', '250.5', 'NaN']) assert.throws(()=>wireCommand('NET BUFFER '+arg));
 });
 
-test('4093 flight commands and pressure profiles cannot drift to a different team', async () => {
+test('4039 flight commands and pressure profiles cannot drift to a different team', async () => {
   const { wireCommand } = await import('../src/lib/services/commandCatalog.js');
-  assert.equal(wireCommand('CX ON'), 'CMD,4093,CX,ON');
-  assert.equal(wireCommand('CAL POCKET'), 'CMD,4093P,CAL,BARO');
-  assert.equal(wireCommand('CAL GYRO'), 'CMD,4093P,CAL,GYRO');
-  assert.equal(wireCommand('MEC YAW 1500'), 'CMD,4093P,MEC,YAW,1500');
-  assert.deepEqual(readPressureSamples('CMD,4093,SIMP,98765'), [98765]);
-  assert.throws(() => readPressureSamples('CMD,9999,SIMP,98765'), /team 4093/);
+  assert.equal(wireCommand('CX ON'), 'CMD,4039,CX,ON');
+  assert.equal(wireCommand('CAL POCKET'), 'CMD,4039P,CAL,BARO');
+  assert.equal(wireCommand('CAL GYRO'), 'CMD,4039P,CAL,GYRO');
+  assert.equal(wireCommand('MEC YAW 1500'), 'CMD,4039P,MEC,YAW,1500');
+  assert.deepEqual(readPressureSamples('CMD,4039,SIMP,98765'), [98765]);
+  assert.throws(() => readPressureSamples('CMD,9999,SIMP,98765'), /team 4039/);
 });

@@ -4,7 +4,7 @@
 #include <freertos/queue.h>
 #include <math.h>
 
-#define ACRUX_TEAM_ID "4093"
+#define ACRUX_TEAM_ID "4039"
 static constexpr char COMMAND_PREFIX[] = "CMD," ACRUX_TEAM_ID ",";
 static constexpr size_t COMMAND_PREFIX_LENGTH = sizeof(COMMAND_PREFIX) - 1;
 

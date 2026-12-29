@@ -5,7 +5,7 @@
 
 constexpr uint8_t kChannel = 1;
 constexpr unsigned long kBaud = 115200;
-constexpr char kTeam[] = "4093";
+constexpr char kTeam[] = "4039";
 constexpr bool kAddressCommandsByPayload = true;
 constexpr uint8_t kGroundMac[] = {0x74, 0x4D, 0xBD, 0x87, 0xCE, 0x34};
 
@@ -134,7 +134,7 @@ void sendCommand(const Payload &payload, const char *command) {
 
 void routeCommand(char *line) {
   if (strncmp(line, "CMD,", 4) != 0) {
-    Serial.println("# ERROR expected CMD,4093[, ...] or CMD,4093C/P[, ...]");
+    Serial.println("# ERROR expected CMD,4039[, ...] or CMD,4039C/P[, ...]");
     return;
   }
   char *team = line + 4;
@@ -148,9 +148,9 @@ void routeCommand(char *line) {
     Serial.println("# ERROR invalid command fields");
     return;
   }
-  if (strcmp(team, "4093C") == 0) {
+  if (strcmp(team, "4039C") == 0) {
     sendCommand(kContainer, command);
-  } else if (strcmp(team, "4093P") == 0) {
+  } else if (strcmp(team, "4039P") == 0) {
     sendCommand(kPocketQube, command);
   } else if (strcmp(team, kTeam) != 0) {
     Serial.println("# ERROR wrong team ID");

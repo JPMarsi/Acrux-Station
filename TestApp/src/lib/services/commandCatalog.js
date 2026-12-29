@@ -1,4 +1,4 @@
-export const teamId = '4093';
+export const teamId = '4039';
 export const teamPrefix = `CMD,${teamId},`;
 const rawCommandSyntax = teamPrefix + '...';
 

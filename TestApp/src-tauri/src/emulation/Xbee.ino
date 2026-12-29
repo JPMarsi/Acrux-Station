@@ -103,19 +103,19 @@ void handleXbeeCommand(String command) {
     return;
   }
 
-  if (command == "CMD,4093,CX,ON") {
+  if (command == "CMD,4039,CX,ON") {
     telemetryEnabled = true;
     Serial.println("Telemetry enabled");
     return;
   }
 
-  if (command == "CMD,4093,CX,OFF") {
+  if (command == "CMD,4039,CX,OFF") {
     telemetryEnabled = false;
     Serial.println("Telemetry disabled");
     return;
   }
 
-  if (command == "CMD,4093,CAL") {
+  if (command == "CMD,4039,CAL") {
     Serial.println("Calibration command received");
     return;
   }
@@ -234,7 +234,7 @@ void loop() {
 
     String paquete = "";
 
-    paquete += "4093";                     // TEAM ID
+    paquete += "4039";                     // TEAM ID
     paquete += ",";
 
     paquete += horaGPS;                    // MISSION TIME

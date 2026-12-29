@@ -302,8 +302,8 @@ mod tests {
             }
             assert_eq!(events.len(), 714);
             assert_eq!(events[0][1]["demo_offset"], 27);
-            assert_eq!(events[1][1]["id"], "4093C");
-            assert_eq!(events[713][1]["id"], "4093P");
+            assert_eq!(events[1][1]["id"], "4039C");
+            assert_eq!(events[713][1]["id"], "4039P");
             assert_eq!(events[713][1]["altitude"], 0.);
         }
     }

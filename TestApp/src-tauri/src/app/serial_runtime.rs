@@ -162,19 +162,19 @@ mod tests {
     #[test]
     fn packet_keys_follow_each_official_format() {
         assert_eq!(
-            packet_key("4093C,1.0,27,F", TelemetrySource::Container).unwrap(),
-            "4093C:27"
+            packet_key("4039C,1.0,27,F", TelemetrySource::Container).unwrap(),
+            "4039C:27"
         );
         assert_eq!(
-            packet_key("4093P,F,1.0,31", TelemetrySource::PocketQube).unwrap(),
-            "4093P:31"
+            packet_key("4039P,F,1.0,31", TelemetrySource::PocketQube).unwrap(),
+            "4039P:31"
         );
     }
 
     #[test]
     fn duplicate_packet_is_rejected() {
         let mut dedup = Deduplicator::default();
-        assert!(dedup.insert_new("4093C:1".into()));
-        assert!(!dedup.insert_new("4093C:1".into()));
+        assert!(dedup.insert_new("4039C:1".into()));
+        assert!(!dedup.insert_new("4039C:1".into()));
     }
 }

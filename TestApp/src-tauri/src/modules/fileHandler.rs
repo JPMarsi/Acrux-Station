@@ -435,8 +435,8 @@ mod tests {
 
     #[test]
     fn official_names_and_headers_match_2027_formats() {
-        assert_eq!(official_flight_file_name(4093, 'C'), "Flight_4093C.csv");
-        assert_eq!(official_flight_file_name(4093, 'P'), "Flight_4093P.csv");
+        assert_eq!(official_flight_file_name(4039, 'C'), "Flight_4039C.csv");
+        assert_eq!(official_flight_file_name(4039, 'P'), "Flight_4039P.csv");
         assert_eq!(CONTAINER_HEADER.split(',').count(), 13);
         assert_eq!(POCKETQUBE_HEADER.split(',').count(), 30);
     }
@@ -444,13 +444,13 @@ mod tests {
     #[test]
     fn official_recordings_keep_previous_pairs() {
         let _recording = setup();
-        let (first_container, first_pocket) = file_csv_start_official_flight_recording(4093, RecordingKind::Mission).unwrap();
+        let (first_container, first_pocket) = file_csv_start_official_flight_recording(4039, RecordingKind::Mission).unwrap();
         file_csv_writeLine_telemetry_if_recording(CONTAINER_FILE_ID, "first container");
         file_csv_writeLine_telemetry_if_recording(POCKETQUBE_FILE_ID, "first pocket");
-        assert!(file_csv_start_official_flight_recording(4093, RecordingKind::Mission).is_err());
+        assert!(file_csv_start_official_flight_recording(4039, RecordingKind::Mission).is_err());
         file_csv_stop_recording();
 
-        let (next_container, next_pocket) = file_csv_start_official_flight_recording(4093, RecordingKind::Test).unwrap();
+        let (next_container, next_pocket) = file_csv_start_official_flight_recording(4039, RecordingKind::Test).unwrap();
         file_csv_stop_recording();
         assert!(Path::new(&first_container).parent().unwrap().file_name().unwrap().to_string_lossy().starts_with("Mission_"));
         assert!(Path::new(&next_container).parent().unwrap().file_name().unwrap().to_string_lossy().starts_with("Test_"));
